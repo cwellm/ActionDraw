@@ -1642,44 +1642,47 @@ device   pen
 Asked 2026-12-04, on `dev/operational-simplicity`: the app does a great deal by now, but getting it
 built, put somewhere, pointed at one's own things and into a pose still takes knowing how it is
 made. This milestone makes it ordinary to use: one command builds it, it runs from any folder or
-from the Start menu, it is told once where everything lives, and a pose starts at once. The
-person brings the plan for each part; what follows is the shape agreed so far.
+from the Start menu, it is told once where everything lives, and a pose is chosen and started
+quickly. Settled with the person on 2026-12-04; no portable mode for now (the settings stay with
+the user), nothing for Linux beyond the build script yet.
 
 **The next steps, in order** — each small enough to be used as soon as it is done:
-1. **F12.1** the build scripts: `dist/ActionDraw` from one command, on Windows and Linux
-2. **F12.2** `-Install` on Windows: in the Start menu, updated in place, removable again
+1. **F12.1** the build scripts: `dist/ActionDraw` from one command, the tests only with `-Full`;
+   `QUICK_SETUP.md`
+2. **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
+   removable again
 3. **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
 4. **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
    folders are, asked once and kept
-5. **F12.4** quick start: what it is, defined with the person first; then several folders to draw
-   from, the pictures flat, chosen all, some or one, and a pose started in one step
+5. **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
+   and a pose started from there
 
 ### ⬜ F12.1 One command builds it into `dist`
 - ⬜ `build.ps1` (PowerShell) and `build.sh` (bash) at the root of the repository: with no
-  arguments they build the whole thing and leave the runnable app — `ActionDraw.exe` (on Linux
-  `bin/ActionDraw`) with its own Java runtime — in `dist/ActionDraw`, replacing what was there.
-  The app image Gradle already makes (`createDistributable`, under
+  arguments they build the whole thing — **no tests** — and leave the runnable app,
+  `ActionDraw.exe` (on Linux `bin/ActionDraw`) with its own Java runtime, in `dist/ActionDraw`,
+  replacing the one there. The app image Gradle already makes (`createDistributable`, under
   `app/desktop/build/compose/binaries/main/app`) is what is copied; nothing is hand-assembled
-- ⬜ They stop with a plain message, not a stack trace, where something is missing (no JDK 17,
-  Gradle failing), and say at the end where the app is and how large
-- ⬜ `dist/` ignored by git; the scripts plain enough to read, with a line each in the README's Run
-  section and in `packaging/README.md`
-- ⬜ Settled with the person: whether the scripts run the tests first (a switch either way), and
-  whether `dist` keeps one version or the last few
+- ⬜ `-Full` (`--full`): the tests and the lint first, and nothing built where they fail
+- ⬜ A plain message, not a stack trace, where something is missing (no JDK 17, Gradle failing);
+  at the end, where the app is and how large
+- ⬜ `QUICK_SETUP.md` at the root: in all conciseness, what is needed, the one command, its
+  parameters, where the app lands and how to install it — and nothing else; the README points to it
+- ⬜ `dist/` ignored by git
 - ⬜ Checked: `dist/ActionDraw` copied to another folder — another drive — starts and finds
   everything as it was (the settings live with the user, not beside the app)
 
-### ⬜ F12.2 Installed on Windows, in the Start menu
+### ⬜ F12.2 Installed on Windows, in the Start menu and on the desktop
 - ⬜ `build.ps1 -Install`: builds as F12.1 does, then installs for the user alone, without admin
-  rights — the app into `%LOCALAPPDATA%\Programs\ActionDraw`, a Start-menu entry *ActionDraw*
-  with its icon (and a desktop one, if the person wants it). Run again, it updates in place
+  rights — the app into `%LOCALAPPDATA%\Programs\ActionDraw`, a Start-menu entry *ActionDraw* and
+  a desktop shortcut, both with its icon. Run again, it updates in place. With `-Full`, tested
+  before it is installed
 - ⬜ `build.ps1 -Uninstall`: the app and its shortcuts gone; the person's settings, boards,
   concepts, sketches and collages left alone, and said so
-- ⬜ The MSI (`packageMsi`, `docs/Packaging-Windows.md`) stays for handing the app to someone else; `-Install` is
-  for one's own machine, and needs no WiX
-- ⬜ Linux to match, if wanted: `build.sh --install` into `~/.local/opt/actiondraw` with a
-  `.desktop` entry
-- ⬜ Checked by hand: installed, started from the Start menu, updated, uninstalled
+- ⬜ The MSI (`packageMsi`, `docs/Packaging-Windows.md`) stays for handing the app to someone else;
+  `-Install` is for one's own machine, and needs no WiX
+- ⬜ In `QUICK_SETUP.md`: `-Install`, `-Uninstall`, `-Full`
+- ⬜ Checked by hand: installed, started from the Start menu and the desktop, updated, uninstalled
 
 ### ⬜ F12.3 One library, set once
 - ⬜ Today each home is chosen where it is used — the boards' on the board list, the concepts',
@@ -1693,31 +1696,33 @@ person brings the plan for each part; what follows is the shape agreed so far.
 - ⬜ Kept where the settings are kept (`~/.actiondraw`), so the app can be moved, updated or
   reinstalled and still finds everything; the board and concept registries follow a home that is
   moved
-- ⬜ Decided with the person: whether a *portable* app is wanted as well — the settings beside the
-  app instead of with the user, for a USB stick or a second machine
 - ⬜ A library that cannot be found (a drive not mounted) says so and offers to look for it, and
   forgets nothing
 
-### ⬜ F12.4 Quick start
-- ⬜ **Defined with the person first.** The proposal: *Quick start* is one step — the palette's
-  Practice well, a key on the palette, a Start-menu entry *ActionDraw — Quick start* (a
-  `--quick-start` argument) — that starts a pose with what was chosen last, the pictures, the
-  timing and the lens, without passing through the room's choosers. With nothing chosen yet, it
-  asks once
-- ⬜ **Several sources at once.** The Practice room draws from any number of folders (and boards)
-  together: added, removed, switched off and on as a whole; remembered across restarts. Seen and
-  redo stay with each folder, as now
-- ⬜ **The pictures flat.** One picker over every source switched on: all their pictures as one
+### ⬜ F12.4 Quick start: choose the pictures, and draw
+The person chooses different pictures nearly every time, so a quick start is not *the last
+pictures again*: it is a quick way to choose, and then the pose.
+- ⬜ **Folders to draw from, kept.** The Practice room draws from any number of folders together:
+  added, removed, switched on and off as a whole. The folders — and which are on — are remembered
+  across restarts; seen and redo stay with each folder, as now
+- ⬜ **The pictures flat.** One picker over every folder switched on: all their pictures as one
   grid, grouped under their folder's name; all, none, a folder at a time, Ctrl- and Shift-click for
-  several, a click for one. A pose draws only from what is chosen, and the choice is remembered
-- ⬜ Settled with the person: how a choice survives pictures added to or taken from a folder later
-  (new ones chosen or not), and whether a single picture can be the whole session
+  several, a click for one — a single picture is a whole session. The pictures chosen are not kept
+  for next time: the folders are, and each time the choice is made anew
+- ⬜ **What is in the folders now.** A drawing folder is read as it is each time the picker opens —
+  pictures added since are there, those taken away are gone. Boards and concepts hold their own
+  pictures — one from outside is copied in as it is added — so they show what is on them, whatever
+  happens to the folder a picture once came from
+- ⬜ **Quick.** The picker is one step from the palette's Practice well (and a key there), with
+  the timing and the lens as last set beside it, and *Start* under it
+- ⬜ Boards as sources beside the folders, as the room has them today — kept as they are, or folded
+  into the same list, settled when it is built
 
 ### ⬜ F12.5 The clock from the top
 - ⬜ A key (proposed: `T`) gives the picture on screen its whole time again and keeps it running:
   at 1:50 of 2:00 it is 2:00 again; paused, it stays paused at 2:00. In a ramp, the pose's own
-  length. Listed in the hotkey sheet and the README; the ensō shows it at once
-- ⬜ Settled with the person: whether a click on the ensō does it too (today a click pauses)
+  length. Listed in the hotkey sheet and the README; the ensō shows it at once. A click on the ensō
+  stays a pause — pausing and starting again are two things
 
 ---
 
