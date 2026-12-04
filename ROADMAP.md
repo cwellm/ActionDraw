@@ -1637,7 +1637,7 @@ device   pen
 
 ---
 
-## ⬜ M11 — Operational smoothness
+## 🔄 M11 — Operational smoothness
 
 Asked 2026-12-04, on `dev/operational-simplicity`: the app does a great deal by now, but getting it
 built, put somewhere, pointed at one's own things and into a pose still takes knowing how it is
@@ -1647,7 +1647,7 @@ quickly. Settled with the person on 2026-12-04; no portable mode for now (the se
 the user), nothing for Linux beyond the build script yet.
 
 **The next steps, in order** — each small enough to be used as soon as it is done:
-1. **F12.1** the build scripts: `dist/ActionDraw` from one command, the tests only with `-Full`;
+1. ✅ **F12.1** the build scripts: `dist/ActionDraw` from one command, the tests only with `-Full`;
    `QUICK_SETUP.md`
 2. **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
    removable again
@@ -1657,20 +1657,27 @@ the user), nothing for Linux beyond the build script yet.
 5. **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
    and a pose started from there
 
-### ⬜ F12.1 One command builds it into `dist`
-- ⬜ `build.ps1` (PowerShell) and `build.sh` (bash) at the root of the repository: with no
-  arguments they build the whole thing — **no tests** — and leave the runnable app,
-  `ActionDraw.exe` (on Linux `bin/ActionDraw`) with its own Java runtime, in `dist/ActionDraw`,
-  replacing the one there. The app image Gradle already makes (`createDistributable`, under
-  `app/desktop/build/compose/binaries/main/app`) is what is copied; nothing is hand-assembled
-- ⬜ `-Full` (`--full`): the tests and the lint first, and nothing built where they fail
-- ⬜ A plain message, not a stack trace, where something is missing (no JDK 17, Gradle failing);
-  at the end, where the app is and how large
-- ⬜ `QUICK_SETUP.md` at the root: in all conciseness, what is needed, the one command, its
-  parameters, where the app lands and how to install it — and nothing else; the README points to it
-- ⬜ `dist/` ignored by git
-- ⬜ Checked: `dist/ActionDraw` copied to another folder — another drive — starts and finds
-  everything as it was (the settings live with the user, not beside the app)
+### ✅ F12.1 One command builds it into `dist`
+- ✅ `build.ps1` (PowerShell, Windows PowerShell 5.1 and later) and `build.sh` (bash; Linux and Git
+  Bash) at the root of the repository: with no arguments they build the whole thing — **no
+  tests** — and leave the runnable app, `ActionDraw.exe` (on Linux `bin/ActionDraw`) with its own
+  Java runtime, in `dist/ActionDraw`. What is copied there is the app image Gradle already makes
+  (`createDistributable`); nothing is hand-assembled. A build from scratch of what changed since
+  the last takes seconds
+- ✅ `-Full` (`--full`): the tests and the lint first, and nothing built where they fail — a quarter
+  of an hour for the whole suite; Gradle runs again only the tests whose code changed
+- ✅ Plain messages, not stack traces: no Java found, a Java older than 17, a Java with no
+  `jpackage` (a runtime, not a JDK), Gradle failing, the tests failing; at the end, where the app is
+  and how large (126 MB)
+- ✅ `dist` keeps one app, replaced each time — moved aside first, so a build while the app runs from
+  `dist` stops with a plain message and leaves it whole, where deleting would have left half of it
+- ✅ `QUICK_SETUP.md` at the root: what is needed, the one command, its parameter, where the app
+  lands; the README and `packaging/README.md` point to it. `dist/` ignored by git
+- ✅ Checked by hand: both scripts built `dist/ActionDraw`; a copy in another folder started and
+  opened its window (the launcher hands off to a child process with the window); `JAVA_HOME`
+  pointing nowhere, `dist` in use (both scripts, the 200 files left as they were) and a test broken
+  for `-Full` (nothing built, `dist` untouched) each stopped as they should. There is one drive on
+  this machine, so another drive was not tried
 
 ### ⬜ F12.2 Installed on Windows, in the Start menu and on the desktop
 - ⬜ `build.ps1 -Install`: builds as F12.1 does, then installs for the user alone, without admin

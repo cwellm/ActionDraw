@@ -4,7 +4,8 @@ Detailed, step-by-step guides (with verification checkpoints):
 - **[docs/Packaging-Windows.md](../docs/Packaging-Windows.md)** — build & install the `.msi`
 - **[docs/Packaging-ArchLinux.md](../docs/Packaging-ArchLinux.md)** — build & install the `.pkg.tar.zst`
 
-This file is the short overview.
+This file is the short overview. To build the app for one's own machine — `dist/ActionDraw`, in
+one command, no installer — see [QUICK_SETUP.md](../QUICK_SETUP.md).
 
 One master logo — `art/actiondraw.svg` — drives every icon.
 

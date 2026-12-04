@@ -12,7 +12,8 @@ A small desktop tool for **action drawing**, in three parts:
   graphite, undo, save the picture with its strokes, hand it to a board or a concept.
 
 Built with Compose for Desktop (Kotlin/JVM), so the same code runs on Windows and Linux
-(e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md).
+(e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md). To build it and
+start it, in one command: [QUICK_SETUP.md](QUICK_SETUP.md).
 
 ## The palette — home
 
@@ -680,6 +681,8 @@ In three groups — `lib` for what an application builds on, `device` for the ha
   building. The native installers below bundle their own Java runtime.
 
 ## Run
+To build the app once and start it like any other, `build.ps1` (Windows) or `build.sh` puts it
+into `dist/ActionDraw` — see [QUICK_SETUP.md](QUICK_SETUP.md). From source, for development:
 ```sh
 ./gradlew run        # on Windows: gradlew.bat run
 ```
