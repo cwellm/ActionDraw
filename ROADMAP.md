@@ -1649,9 +1649,9 @@ the user), nothing for Linux beyond the build script yet.
 **The next steps, in order** — each small enough to be used as soon as it is done:
 1. ✅ **F12.1** the build scripts: `dist/ActionDraw` from one command, the tests only with `-Full`;
    `QUICK_SETUP.md`
-2. **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
+2. ✅ **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
    removable again
-3. **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
+3. ✅ **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
 4. **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
    folders are, asked once and kept
 5. **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
@@ -1679,17 +1679,23 @@ the user), nothing for Linux beyond the build script yet.
   for `-Full` (nothing built, `dist` untouched) each stopped as they should. There is one drive on
   this machine, so another drive was not tried
 
-### ⬜ F12.2 Installed on Windows, in the Start menu and on the desktop
-- ⬜ `build.ps1 -Install`: builds as F12.1 does, then installs for the user alone, without admin
+### ✅ F12.2 Installed on Windows, in the Start menu and on the desktop
+- ✅ `build.ps1 -Install`: builds as F12.1 does, then installs for the user alone, without admin
   rights — the app into `%LOCALAPPDATA%\Programs\ActionDraw`, a Start-menu entry *ActionDraw* and
   a desktop shortcut, both with its icon. Run again, it updates in place. With `-Full`, tested
-  before it is installed
-- ⬜ `build.ps1 -Uninstall`: the app and its shortcuts gone; the person's settings, boards,
-  concepts, sketches and collages left alone, and said so
-- ⬜ The MSI (`packageMsi`, `docs/Packaging-Windows.md`) stays for handing the app to someone else;
+  before it is built and installed
+- ✅ `build.ps1 -Uninstall`: the app and its shortcuts gone; the person's settings, boards,
+  concepts, sketches and collages left alone, and said so. Nothing built for it
+- ✅ The installed app is replaced as `dist` is: moved aside first, so updating or uninstalling while
+  it runs stops with a plain message and leaves it whole, shortcuts and all
+- ✅ The MSI (`packageMsi`, `docs/Packaging-Windows.md`) stays for handing the app to someone else;
   `-Install` is for one's own machine, and needs no WiX
-- ⬜ In `QUICK_SETUP.md`: `-Install`, `-Uninstall`, `-Full`
-- ⬜ Checked by hand: installed, started from the Start menu and the desktop, updated, uninstalled
+- ✅ In `QUICK_SETUP.md`: `-Install`, `-Uninstall`, `-Full`, in a table beside `build.sh`'s
+- ✅ Checked by hand: `-Install -Uninstall` refused, `-Uninstall` with nothing installed said so;
+  installed — both shortcuts on the installed `ActionDraw.exe` with its icon — and started from the
+  Start-menu entry; updating and uninstalling while it ran refused, the 200 files and the shortcuts
+  left as they were; updated after closing it; uninstalled — the folder and both shortcuts gone,
+  the 253 files of `~/.actiondraw` and the boards' home untouched
 
 ### ⬜ F12.3 One library, set once
 - ⬜ Today each home is chosen where it is used — the boards' on the board list, the concepts',
@@ -1725,11 +1731,16 @@ pictures again*: it is a quick way to choose, and then the pose.
 - ⬜ Boards as sources beside the folders, as the room has them today — kept as they are, or folded
   into the same list, settled when it is built
 
-### ⬜ F12.5 The clock from the top
-- ⬜ A key (proposed: `T`) gives the picture on screen its whole time again and keeps it running:
-  at 1:50 of 2:00 it is 2:00 again; paused, it stays paused at 2:00. In a ramp, the pose's own
-  length. Listed in the hotkey sheet and the README; the ensō shows it at once. A click on the ensō
-  stays a pause — pausing and starting again are two things
+### ✅ F12.5 The clock from the top
+- ✅ `T` gives the picture on screen its whole time again and keeps it running: at 1:50 of 2:00 it
+  is 2:00 again; paused, it stays paused at 2:00; in a ramp, the pose's own length
+  (`PracticeState.clockFromTheTop`, which replaces an unused `play`). The session's second hand
+  starts again from it, so its first second is a whole one. In the hotkey sheet and the README; a
+  click on the ensō stays a pause — pausing and starting again are two things
+- ✅ Tested: `SessionKeysTest` (`T` running and paused, on the same picture), `SessionChromeTest`
+  (the first second after it a whole one). Broken on purpose and seen red after a no-op control
+  stayed green: 5 guards — `T` giving no time back, starting a paused clock, the second hand not
+  told, the old second running out after it, `T` nobody's key
 
 ---
 

@@ -101,6 +101,10 @@ class PracticeState(
     var isPaused by mutableStateOf(false)
         private set
 
+    /** How often the clock was started from the top: the session's second hand starts again from each, so a second is a whole one. */
+    var clockStarts by mutableStateOf(0)
+        private set
+
     /**
      * How the pose's picture is seen: its lens, the knobs, the grid and the glass. It lives as long
      * as the room, so a lens chosen carries over from pose to pose; the glass is kept from one run
@@ -433,10 +437,13 @@ class PracticeState(
         return cand.shuffled()
     }
 
-    /** Restart the timer fresh for the current picture. */
-    fun play() {
+    /**
+     * `T`: the picture on screen given its whole time again — at 1:50 of 2:00 it is 2:00 again, a
+     * ramp's pose its own length — running if it was, paused if it was. Pausing is another thing.
+     */
+    fun clockFromTheTop() {
         elapsedSeconds = 0
-        isPaused = false
+        clockStarts += 1
     }
 
     fun togglePause() {

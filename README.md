@@ -517,6 +517,7 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 | Key | Action |
 |---|---|
 | `Space` | play / pause — whichever button was clicked last |
+| `T` | the picture's whole time again, still running (paused, it stays paused) |
 | `←` / `→` | previous / next image |
 | `1`–`9` | view mode (None … Notan) |
 | `N` | Notan view |

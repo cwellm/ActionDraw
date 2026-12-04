@@ -84,8 +84,9 @@ fun SessionScreen(
     onToggleFullscreen: () -> Unit,
     isFullscreen: Boolean,
 ) {
-    // Per-second countdown. Restarts on navigation (index/pose) and suspends while paused.
-    LaunchedEffect(state.index, state.rampPose, state.isPaused) {
+    // Per-second countdown. Restarts on navigation (index/pose) and on the clock started from the
+    // top, so the first second is a whole one; suspends while paused.
+    LaunchedEffect(state.index, state.rampPose, state.isPaused, state.clockStarts) {
         while (!state.isPaused) {
             delay(1000)
             state.tick()

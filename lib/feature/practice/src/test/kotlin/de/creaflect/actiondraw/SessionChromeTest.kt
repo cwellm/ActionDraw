@@ -1,5 +1,6 @@
 package de.creaflect.actiondraw
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsSelected
@@ -104,6 +105,25 @@ class SessionChromeTest {
         rule.onNodeWithTag("session-hide").performClick()
         step()
         assertTrue(state.referenceFlipped)
+    }
+
+    @Test
+    fun fromTheTopTheClocksFirstSecondIsAWholeOne() {
+        val state = pose()
+        rule.mainClock.advanceTimeBy(1500)
+        assertEquals(1, state.elapsedSeconds)
+        // Started from the top as a key would, on the window's thread, which tells Compose of it at once.
+        rule.runOnUiThread {
+            state.clockFromTheTop()
+            Snapshot.sendApplyNotifications()
+        }
+        // A frame first, as the window has one within a few milliseconds: a test clock jumped far at
+        // once runs the old second out before the frame that starts it again.
+        rule.mainClock.advanceTimeBy(100)
+        rule.mainClock.advanceTimeBy(600)
+        assertEquals(0, state.elapsedSeconds, "not a second yet since it started again")
+        rule.mainClock.advanceTimeBy(400)
+        assertEquals(1, state.elapsedSeconds)
     }
 
     @Test

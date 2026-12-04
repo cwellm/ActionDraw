@@ -8,6 +8,7 @@ object SessionHotkeys {
     const val TITLE = "Drawing session"
     val ROWS: List<Pair<String, String>> = listOf(
         "Space" to "play / pause",
+        "T" to "the picture's whole time again, still running",
         "← / →" to "previous / next picture",
     ) + LensHotkeys.ROWS + listOf(
         "H" to "hide the reference · peek while drawing from memory",
@@ -47,6 +48,7 @@ fun handleSessionShortcut(
         }
         Key.F -> { setFullscreen(!isFullscreen); true }
         Key.R -> { state.toggleRedoCurrent(); true }
+        Key.T -> { state.clockFromTheTop(); true }
         Key.A -> { state.autoAdvance = !state.autoAdvance; true }
         // H covers the reference — or peeks at it, while drawing from memory.
         Key.H -> { state.toggleReference(); true }

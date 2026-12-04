@@ -66,6 +66,28 @@ class SessionKeysTest {
     }
 
     @Test
+    fun tGivesThePictureOnScreenItsWholeTimeAgainRunningOrPaused() {
+        val pictures = File(settingsDir, "pictures").apply { mkdirs() }
+        repeat(2) { i -> javax.imageio.ImageIO.write(java.awt.image.BufferedImage(40, 30, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", File(pictures, "pose$i.png")) }
+        val state = state().also { it.selectFolder(pictures) }
+        state.start()
+        val shown = state.currentImage
+        repeat(10) { state.tick() }
+        assertEquals(state.currentIntervalSeconds - 10, state.remainingSeconds)
+        val starts = state.clockStarts
+        assertTrue(press(Key.T, state))
+        assertEquals(state.currentIntervalSeconds, state.remainingSeconds, "its whole time again")
+        assertEquals(shown, state.currentImage, "on the same picture")
+        assertFalse(state.isPaused, "still running")
+        assertEquals(starts + 1, state.clockStarts, "the second hand starts again from it")
+        repeat(5) { state.tick() }
+        state.togglePause()
+        press(Key.T, state)
+        assertEquals(0, state.elapsedSeconds)
+        assertTrue(state.isPaused, "paused, it stays paused")
+    }
+
+    @Test
     fun theOtherSessionKeysStillDoTheirJob() {
         val state = state()
         val auto = state.autoAdvance
