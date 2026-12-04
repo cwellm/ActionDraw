@@ -67,9 +67,12 @@ class RoomScreenshotTest {
         root.deleteRecursively()
     }
 
-    /** The rooms as `main` puts them together — the same [Rooms] — on folders of their own. */
-    private inner class World {
-        val rooms = Rooms(FileLib(File(root, "config").apply { mkdirs() }))
+    /**
+     * The rooms as `main` puts them together — the same [Rooms] — on folders of their own; of a
+     * person asked where their things live long ago, unless [asked] is false: a first start.
+     */
+    private inner class World(asked: Boolean = true) {
+        val rooms = Rooms(FileLib(File(root, "config").apply { mkdirs() }).also { if (asked) it.preferences.setLibraryAsked() })
         val app = rooms.app
         val practice = rooms.practice
         val boards = rooms.boards
@@ -77,9 +80,9 @@ class RoomScreenshotTest {
         val sketch = rooms.sketch
 
         init {
-            concepts.setConceptsHomeDir(File(root, "concepts"))
+            concepts.setConceptsHomeDir(File(root, "concepts").apply { mkdirs() })
             boards.setBoardsHomeDir(File(root, "boards").apply { mkdirs() })
-            sketch.setSketchesHomeDir(File(root, "sketches"))
+            sketch.setSketchesHomeDir(File(root, "sketches").apply { mkdirs() })
         }
 
         // A test draws every frame on the processor, as a window drawn in software does.
@@ -133,6 +136,15 @@ class RoomScreenshotTest {
     }
 
     private fun window(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 1120, height = 770) { block() }
+
+    @Test
+    fun whereYourThingsAreOnTheFirstStart() = window {
+        val world = World(asked = false)
+        world.show(this)
+        mainClock.advanceTimeBy(1000)
+        onNodeWithTag("library-choose").assertExists("the page opens by itself, asking")
+        shoot("00-where-your-things-are", null)
+    }
 
     @Test
     fun thePalette() = window {

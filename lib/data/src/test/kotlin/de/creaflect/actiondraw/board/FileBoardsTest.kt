@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 
@@ -30,6 +31,50 @@ class FileBoardsTest {
     private fun sidecar(dir: File) = File(dir, BoardStore.FILE_NAME)
 
     private fun folder(name: String) = File(home, name).apply { mkdirs() }
+
+    @Test
+    fun aBoardOutOfReachIsKeptAndADeletedOneForgottenWithWhatWasInIt() {
+        val boards = FileLib(home).boards
+        val drive = folder("drive") // stands in for a drive
+        val far = assertIs<BoardCreation.Created>(boards.create(File(drive, "Boards"), Board(name = "Far"))).dir
+        val near = assertIs<BoardCreation.Created>(boards.create(folder("Boards"), Board(name = "Near"))).dir
+        val inner = assertIs<BoardCreation.Created>(boards.create(near, Board(name = "Inner"))).dir
+
+        assertTrue(drive.renameTo(File(home, "drive-away"))) // the drive not connected
+        near.deleteRecursively() // deleted in Explorer
+        boards.available()
+
+        assertNull(boards.entryFor(near), "deleted: forgotten")
+        assertNull(boards.entryFor(inner), "and what was nested in it")
+        assertNotNull(boards.entryFor(far), "out of reach: kept")
+
+        assertTrue(File(home, "drive-away").renameTo(drive)) // connected again
+        assertTrue(boards.available().any { it.name == "Far" }, "and listed again")
+    }
+
+    @Test
+    fun boardsFollowTheirHomeWithIdNameAndOwnerKeptAndAreListedOnce() {
+        val lib = FileLib(home)
+        val boards = lib.boards
+        val from = File(home, "D/Boards").apply { mkdirs() }
+        val dir = assertIs<BoardCreation.Created>(boards.create(from, Board(name = "Drachenbuch"))).dir
+        val inner = assertIs<BoardCreation.Created>(boards.create(dir, Board(name = "Wings"))).dir
+        val before = boards.entryFor(dir)!!
+
+        assertTrue(File(home, "D").renameTo(File(home, "E")))
+        val to = File(home, "E/Boards")
+        // Meanwhile the board is met again where it is now, by a list scanning the new home.
+        lib.preferences.setBoardsHome(to)
+        boards.available()
+        boards.followHome(from, to)
+
+        val entry = boards.entryFor(File(to, dir.name))
+        assertEquals(before.copy(path = File(to, dir.name).absolutePath), entry, "the board recorded before, not a new one")
+        assertNotNull(boards.entryFor(File(to, "${dir.name}/${inner.name}")), "what was nested in it follows")
+        assertEquals(1, boards.available().count { it.name == "Drachenbuch" }, "once, not twice")
+        // The list sorts out two records of one folder by itself; the registry must not hold them.
+        assertEquals(1, BoardRegistry(File(home, ".actiondraw")).entries().count { it.isAt(File(to, dir.name)) }, "one record of the folder")
+    }
 
     @Test
     fun aSaveLeavesTheCallersThreadAndAReadWaitsForTheNewest() {

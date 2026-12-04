@@ -21,6 +21,10 @@ The app lands in **`dist/ActionDraw`**, with its own Java runtime: start `Action
 (Linux: `bin/ActionDraw`). The folder can be copied anywhere and started there; your settings,
 boards, concepts, sketches and collages live with your user, not beside the app, so nothing is lost.
 
+On the first start ActionDraw asks once where your things should live: one **library folder**
+(with *Boards*, *Concepts*, *Sketches*, *Collages* inside), or as they are. **Your things**, in the
+palette's top right corner, shows and changes it later.
+
 ## Install (Windows)
 
 ```powershell

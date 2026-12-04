@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.Button
 import androidx.compose.material.Checkbox
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.OutlinedButton
@@ -31,10 +34,8 @@ import androidx.compose.ui.unit.dp
 import de.creaflect.actiondraw.board.BoardState
 import de.creaflect.actiondraw.board.ui.BoardCanvasSetting
 import de.creaflect.actiondraw.board.ui.BoardHotkeys
-import de.creaflect.actiondraw.board.ui.BoardsHomeSetting
 import de.creaflect.actiondraw.collage.ui.CollageHotkeys
 import de.creaflect.actiondraw.lens.ui.LensRoomHotkeys
-import de.creaflect.actiondraw.practice.PracticeState
 import de.creaflect.actiondraw.sketch.SketchHotkeys
 import de.creaflect.actiondraw.ui.Design
 import de.creaflect.actiondraw.ui.HotkeysSheet
@@ -43,43 +44,162 @@ import de.creaflect.actiondraw.ui.SessionHotkeys
 import de.creaflect.actiondraw.ui.lampShadow
 
 /**
- * Two quiet links in the palette's top right corner: the app's settings, and every hotkey on one
- * sheet. Both are dialogs over the palette, so the palette stays the palette. This fills the
- * screen (and draws nothing but the links) so a sheet's backdrop can cover all of it.
+ * Quiet links in the palette's top right corner: where the person's things are, the app's
+ * settings, and every hotkey on one sheet. Each is a dialog over the palette, so the palette stays
+ * the palette. This fills the screen (and draws nothing but the links) so a sheet's backdrop can
+ * cover all of it.
+ *
+ * On the first start *Where your things are* opens by itself, asking once (F12.3); a place chosen
+ * and not found is said under the links until it is found.
  */
 @Composable
-fun MenuExtras(app: AppState, practice: PracticeState, boards: BoardState) {
+fun MenuExtras(app: AppState, boards: BoardState, library: LibraryState) {
     var settings by remember { mutableStateOf(false) }
     var hotkeys by remember { mutableStateOf(false) }
+    var things by remember { mutableStateOf(library.asking) }
+    val missing = remember(library.tick) { library.missing() }
     Box(Modifier.fillMaxSize()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Column(
+            horizontalAlignment = Alignment.End,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 24.dp),
         ) {
-            TextButton(onClick = { settings = true }, modifier = Modifier.testTag("menu-settings")) { Text("Settings", color = Design.colors.muted) }
-            TextButton(onClick = { hotkeys = true }, modifier = Modifier.testTag("menu-hotkeys")) { Text("Hotkeys", color = Design.colors.muted) }
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { things = true }, modifier = Modifier.testTag("menu-library")) { Text("Your things", color = Design.colors.muted) }
+                TextButton(onClick = { settings = true }, modifier = Modifier.testTag("menu-settings")) { Text("Settings", color = Design.colors.muted) }
+                TextButton(onClick = { hotkeys = true }, modifier = Modifier.testTag("menu-hotkeys")) { Text("Hotkeys", color = Design.colors.muted) }
+            }
+            if (missing.isNotEmpty()) {
+                TextButton(onClick = { things = true }, modifier = Modifier.testTag("library-missing")) {
+                    Text(missingNote(missing), color = MaterialTheme.colors.error, style = MaterialTheme.typography.caption)
+                }
+            }
         }
-        if (settings) MenuScrim(onDismiss = { settings = false }) { SettingsSheet(app, practice, boards) { settings = false } }
+        if (things) {
+            val close = {
+                library.closed()
+                things = false
+            }
+            MenuScrim(onDismiss = close) { LibrarySheet(library, close) }
+        }
+        if (settings) {
+            MenuScrim(onDismiss = { settings = false }) {
+                SettingsSheet(app, boards, onLibrary = {
+                    settings = false
+                    things = true
+                }) { settings = false }
+            }
+        }
         if (hotkeys) MenuScrim(onDismiss = { hotkeys = false }) { HotkeysSheet(Hotkeys.SECTIONS) { hotkeys = false } }
     }
 }
 
+/** What the palette says of the places not found: one by its name, more by their number. */
+internal fun missingNote(missing: List<Place>): String =
+    if (missing.size == 1) "${missing.single().name}: not found — look for it…" else "${missing.size} places not found — look for them…"
+
 /**
- * What the app remembers between runs, in one place: each room's settings — the board's as it
- * offers them — and the app's own, the motion.
+ * *Where your things are* (F12.3): the homes and the drawing folder, each with where it is, opened
+ * in the file manager, changed — or, not found, looked for. On the first start it asks for the
+ * library, once; after that it offers to put everything in one folder.
  */
 @Composable
-internal fun ColumnScope.SettingsSheet(app: AppState, practice: PracticeState, boards: BoardState, onClose: () -> Unit) {
+internal fun ColumnScope.LibrarySheet(library: LibraryState, onClose: () -> Unit) {
+    val places = remember(library.tick) { library.places() }
+    Text("Where your things are", style = MaterialTheme.typography.h6)
+    if (library.asking) {
+        Text(
+            "Your boards, concepts, sketches and collages can live together in one folder — your library — with a folder " +
+                "for each inside it; folders already there are taken as they are. Or keep them where they are now.",
+            style = MaterialTheme.typography.body2,
+        )
+    } else {
+        Text(
+            "Kept with the settings in ~/.actiondraw: moved, updated or reinstalled, the app still finds them.",
+            style = MaterialTheme.typography.caption,
+            color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
+        )
+    }
+
+    // The places scroll on a window too short for them all; the question and the buttons stay.
+    Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        places.forEach { PlaceRow(library, it) }
+    }
+
+    Text(
+        "Changing a home moves nothing: boards and concepts made so far stay listed where they are; sketches and " +
+            "collages are opened from their old folder.",
+        style = MaterialTheme.typography.caption,
+        color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
+    )
+    library.problem?.let { Text(it, style = MaterialTheme.typography.caption, color = MaterialTheme.colors.error) }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+        if (library.asking) {
+            TextButton(onClick = onClose, modifier = Modifier.testTag("library-keep")) { Text("Keep as it is") }
+            Button(onClick = library::chooseLibrary, modifier = Modifier.testTag("library-choose")) { Text("Choose a library folder…") }
+        } else {
+            TextButton(onClick = library::chooseLibrary, modifier = Modifier.testTag("library-choose")) { Text("Put everything in one folder…") }
+            OutlinedButton(onClick = onClose, modifier = Modifier.testTag("library-done")) { Text("Done") }
+        }
+    }
+}
+
+/** One place: its name, its folder, Open and Change… — Look for it… where it is not found. */
+@Composable
+private fun PlaceRow(library: LibraryState, place: Place) {
+    val tag = place.home?.name ?: "DRAWING"
+    Column(Modifier.fillMaxWidth().testTag("library-row-$tag")) {
+        Text(place.name, style = MaterialTheme.typography.caption)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                place.dir?.path ?: "none chosen yet",
+                style = MaterialTheme.typography.body2,
+                color = MaterialTheme.colors.onSurface.copy(alpha = 0.8f),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(
+                onClick = { library.open(place) },
+                enabled = place.where == Whereabouts.FOUND,
+                modifier = Modifier.testTag("library-open-$tag"),
+            ) { Text("Open") }
+            OutlinedButton(onClick = { library.change(place) }, modifier = Modifier.testTag("library-change-$tag")) {
+                Text(if (place.where == Whereabouts.MISSING) "Look for it…" else "Change…")
+            }
+        }
+        when (place.where) {
+            Whereabouts.MISSING -> Text(
+                "Not found — a drive not connected, or the folder moved? Nothing kept in it is forgotten.",
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.error,
+                modifier = Modifier.testTag("library-missing-$tag"),
+            )
+            Whereabouts.NOT_YET -> Text(
+                if (place.home == null) "Chosen in the Practice room, or here." else "Made when it is first used.",
+                style = MaterialTheme.typography.caption,
+                color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
+            )
+            Whereabouts.FOUND -> Unit
+        }
+    }
+}
+
+/**
+ * What the app remembers between runs, in one place: where the person's things are — a page of
+ * its own — the board's settings as it offers them, and the app's own, the motion.
+ */
+@Composable
+internal fun ColumnScope.SettingsSheet(app: AppState, boards: BoardState, onLibrary: () -> Unit, onClose: () -> Unit) {
     Text("Settings", style = MaterialTheme.typography.h6)
 
-    BoardsHomeSetting(boards)
-
-    Text("Reference folder", style = MaterialTheme.typography.caption)
-    Text(
-        practice.folder?.path ?: "none chosen yet",
-        style = MaterialTheme.typography.body2,
-        color = MaterialTheme.colors.onSurface.copy(alpha = 0.8f),
-    )
+    Text("Where your things are", style = MaterialTheme.typography.caption)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "The boards, concepts, sketches and collages, and the drawing folder",
+            style = MaterialTheme.typography.body2,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedButton(onClick = onLibrary, modifier = Modifier.testTag("settings-library")) { Text("Show…") }
+    }
 
     BoardCanvasSetting(boards)
 

@@ -28,11 +28,30 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   `Tab` turn the palette, `Enter` opens. The well you chose is remembered for the next start.
 - `Esc` climbs out of any room, and from the top of a room it lands back on the palette; so does
   the small palette button at the start of every room's header.
-- **Settings** and **Hotkeys** sit in the palette's top right corner.
+- **Your things**, **Settings** and **Hotkeys** sit in the palette's top right corner.
 - A room opens as its colour spreads from the well like watercolour, and drains back into it on
   the way home. While you draw, Live Sketch's header, tray and paper and a session's controls step back — in a
   pose the picture grows into the controls' room — and bring the pointer to them and they return. **Settings → Reduce motion** keeps all of this to short
   fades; until it is set, it follows Windows' *Show animations*.
+
+### Where your things are
+- **Your things**, in the palette's corner (also **Settings → Show…**), lists where everything of
+  yours lives: the homes of the **boards**, **concepts**, **sketches** and **collages**, and the
+  **drawing folder** Practice draws from — each with **Open** (in Explorer) and **Change…**.
+- On the first start it opens by itself and asks once. **Choose a library folder…** puts
+  everything in one folder, with *Boards*, *Concepts*, *Sketches* and *Collages* inside — folders
+  already there (also *ActionDraw Boards*, …) are taken as they are, the others made; **Keep as it
+  is** leaves the homes where they are. Later, **Put everything in one folder…** does the same.
+  Changing a home moves nothing: boards and concepts made so far stay listed where they are;
+  sketches and collages are opened from their old folder.
+- It is all kept in `~/.actiondraw`, not beside the app: moved, updated or reinstalled, the app
+  still finds everything.
+- A place chosen and not found — a drive not connected, a folder moved — is said quietly under the
+  palette's links and on the page, with **Look for it…**, whose folder dialog opens as near to
+  where it was as is still there. Nothing kept in it is forgotten meanwhile: not the boards and
+  concepts recorded, not the recent ones. Found elsewhere, what was kept inside it follows; where
+  the whole drive moved — `D:\Library\Boards` found at `E:\Library\Boards` — the other homes and the
+  drawing folder on it are found with it.
 
 ## Draw — timed reference practice
 
@@ -50,8 +69,8 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   seen and redo kept in the board's folder. Any exercise can **start with a lens**; choosing one
   makes it a lens study.
 - Pick a folder; images are shown in **random order**. The folder is **remembered across
-  restarts** (`~/.actiondraw/settings.properties`); a folder that has moved or been deleted is
-  silently forgotten.
+  restarts** (`~/.actiondraw/settings.properties`); one that cannot be found is not forgotten —
+  the palette says so, and *Where your things are* looks for it.
 - **Fixed time per image**: 30 s to 10 min in 30 s steps, then up to 60 min in coarser steps.
   Adjust it **while paused** mid-session — the elapsed time is left untouched.
 - **Gesture ramps**: predefined life-drawing structures that advance from short poses to longer
@@ -179,8 +198,8 @@ takes a button, `Esc` closes it.
 
 ### Settings and hotkeys
 - **Settings** and **Hotkeys** are links in the palette's top right corner, and
-  entries in every board's **⋯** menu. On the palette, Settings holds the boards home, the
-  reference folder, and whether dragged cards snap to their neighbours' centre lines — **off**
+  entries in every board's **⋯** menu. On the palette, Settings leads to *Where your things are*
+  and holds whether dragged cards snap to their neighbours' centre lines — **off**
   unless you switch it on — and Hotkeys lists every shortcut for the palette, the session, the board and the sketch.
   Inside a board, both show only what pertains to the board: *Board settings* (boards home,
   snapping) and the board's hotkeys.
@@ -229,6 +248,9 @@ takes a button, `Esc` closes it.
 - **Change home…** sets where *new* boards are created. Boards you already have stay exactly where
   they are and stay in the list — moving the home adds a place to look, it never hides or moves
   anything.
+- A board folder deleted in Explorer is forgotten; one whose whole place is out of reach — a drive
+  not connected — is kept, and listed again when it is back. Pointed at where its home moved, the
+  boards recorded there follow, with their names and nesting.
 - **Delete…** on a board tile follows whose folder it is. A folder ActionDraw created for the board
   is deleted along with it; a folder that was already yours — one you opened with *Explore…* — is
   kept, and only stops being a board. The tick in the dialog lets you choose the other way in

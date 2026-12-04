@@ -95,7 +95,7 @@ fun App(
                                 onSelect = state::selectRoom,
                                 // The room opens under its pigment, once that covers the palette.
                                 onOpen = { room -> if (bloom == null) bloom = Bloom(room, wellCentres[room] ?: Offset.Unspecified, opening = true) },
-                                corner = { MenuExtras(state, practice, boardState) },
+                                corner = { MenuExtras(state, boardState, rooms.library) },
                                 onWellPlaced = { room, centre -> wellCentres[room] = centre },
                             )
                         }

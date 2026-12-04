@@ -17,6 +17,7 @@ import de.creaflect.actiondraw.board.ui.ReferenceStrip
 import de.creaflect.actiondraw.lifecycle.LibRun
 import de.creaflect.actiondraw.platform.AwtClipboard
 import de.creaflect.actiondraw.platform.DesktopBrowser
+import de.creaflect.actiondraw.platform.DesktopFileManager
 import de.creaflect.actiondraw.platform.SwingFileDialogs
 import de.creaflect.actiondraw.platform.SystemPreferences
 import de.creaflect.actiondraw.platform.onUiThread
@@ -47,8 +48,8 @@ fun main() = application {
     val rooms = remember {
         // The bare lib over the person's files — the only way the app reaches the disk or the network.
         val lib = FileLib(run).also { PointerLog.diagnostics = it.diagnostics }
-        // The desktop's own: its clipboard, its browser, its file dialogs, Windows' animation setting.
-        Rooms(lib, HostServices(AwtClipboard, DesktopBrowser, SwingFileDialogs, SystemPreferences))
+        // The desktop's own: its clipboard, its browser, its file dialogs, Windows' animation setting, Explorer.
+        Rooms(lib, HostServices(AwtClipboard, DesktopBrowser, SwingFileDialogs, SystemPreferences, DesktopFileManager))
     }
     val app = rooms.app
     // Roomy enough for a board, small enough to fit a 1080p screen at 125% scaling.

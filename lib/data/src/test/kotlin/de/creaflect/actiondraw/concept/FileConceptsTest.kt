@@ -36,6 +36,31 @@ class FileConceptsTest {
     }
 
     @Test
+    fun aConceptOutOfReachIsKeptAndFollowsItsHomeUnderItsId() {
+        val lib = FileLib(home)
+        val from = File(elsewhere, "D/Concepts")
+        lib.preferences.setConceptsHome(from)
+        val dir = assertIs<ConceptCreation.Created>(lib.concepts.create(Concept(id = "c1", name = "Drache"))).dir
+
+        assertTrue(File(elsewhere, "D").renameTo(File(elsewhere, "E")))
+        lib.concepts.available()
+        assertNotNull(lib.concepts.byId("c1"), "out of reach: still known")
+
+        val to = File(elsewhere, "E/Concepts")
+        lib.concepts.followHome(from, to)
+        assertEquals(File(to, dir.name).absolutePath, FileLib(home).concepts.byId("c1")?.path, "found where it is, under its id")
+    }
+
+    @Test
+    fun aDeletedConceptIsForgotten() {
+        val concepts = FileLib(home).concepts
+        val dir = assertIs<ConceptCreation.Created>(concepts.create(Concept(id = "c1", name = "Drache"))).dir
+        dir.deleteRecursively()
+        concepts.available()
+        assertNull(concepts.byId("c1"))
+    }
+
+    @Test
     fun aSaveLeavesTheCallersThreadAndAReadWaitsForTheNewest() {
         HeldRun().use { held ->
             val concepts = FileLib(home, held.run).concepts

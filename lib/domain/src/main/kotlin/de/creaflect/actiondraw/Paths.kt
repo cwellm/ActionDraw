@@ -25,3 +25,30 @@ fun File.isInside(folder: File): Boolean {
  * `Wings_ study`.
  */
 fun safeFileName(name: String): String = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().trimEnd('.')
+
+/**
+ * Where [kept] is now, if the person's folders moved from [from] to [to] (F12.3): the same place
+ * inside [to]. Only when [kept] is [from] or lies inside it, is gone, and is found there — null
+ * when it was elsewhere, is still where it was, or is not in [to] either.
+ */
+fun followed(kept: File, from: File, to: File): File? {
+    if (!kept.samePathAs(from) && !kept.isInside(from)) return null
+    if (kept.exists()) return null
+    val rest = kept.absolutePath.substring(from.absolutePath.trimEnd(File.separatorChar).length)
+    return File(to.absolutePath.trimEnd(File.separatorChar) + rest).takeIf { it.exists() }
+}
+
+/**
+ * What moved, when a folder once at [from] is found at [to]: the two with the names they end in
+ * alike taken off. `D:\Library\Boards` found at `E:\Library\Boards` is the drive that moved —
+ * `D:\` to `E:\` — and whatever else was on it is looked for there too.
+ */
+fun movedRoot(from: File, to: File): Pair<File, File> {
+    var a = from.absoluteFile
+    var b = to.absoluteFile
+    while (a.name.isNotEmpty() && a.name.equals(b.name, ignoreCase = true)) {
+        a = a.parentFile ?: break
+        b = b.parentFile ?: break
+    }
+    return a to b
+}

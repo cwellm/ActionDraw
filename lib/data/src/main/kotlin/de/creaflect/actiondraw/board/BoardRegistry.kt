@@ -1,5 +1,6 @@
 package de.creaflect.actiondraw.board
 
+import de.creaflect.actiondraw.followed
 import de.creaflect.actiondraw.isInside
 import de.creaflect.actiondraw.model.BoardEntryJson
 import de.creaflect.actiondraw.newId
@@ -80,10 +81,28 @@ internal class BoardRegistry(private val dir: File) {
         )
     }
 
-    /** Drops entries whose folder has vanished — deleted in Explorer, or on a drive now offline. */
+    /**
+     * Follows the person's folders from [from] to [to] (F12.3): every entry inside [from] whose
+     * folder is gone, and is found at the same place inside [to], is recorded there now — its id,
+     * name and owner kept. An entry already made there meanwhile gives way to the one followed.
+     */
+    fun follow(from: File, to: File) {
+        val all = entries()
+        val moved = all.mapNotNull { entry -> followed(entry.dir, from, to)?.let { entry to entry.copy(path = it.absolutePath) } }.toMap()
+        if (moved.isEmpty()) return
+        save(all.mapNotNull { entry -> moved[entry] ?: entry.takeIf { moved.values.none { m -> entry.isAt(m.dir) } } })
+    }
+
+    /**
+     * Forgets the boards that were deleted: a folder gone from a folder that is still there, and
+     * what was nested inside it. A board whose whole place is gone — a drive not connected, a home
+     * moved — is kept: it may come back, or be followed ([follow]).
+     */
     fun prune() {
-        val live = entries().filter { it.dir.isDirectory }
-        if (live.size != entries().size) save(live)
+        val all = entries()
+        val deleted = all.filter { !it.dir.isDirectory && it.dir.parentFile?.isDirectory == true }
+        val dropped = all.filter { entry -> deleted.any { entry.isAt(it.dir) || entry.isInside(it.dir) } }.toSet()
+        if (dropped.isNotEmpty()) save(all - dropped)
     }
 
     private fun save(list: List<BoardEntry>) {

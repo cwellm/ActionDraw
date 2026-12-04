@@ -256,9 +256,19 @@ class PracticeState(
     // Reopen the folder from the previous run — or the board, where one was the source. Declared
     // after the state above so those properties are initialised before this runs.
     init {
-        lib.preferences.lastFolder()?.let { loadFolder(it) }
-        lib.preferences.practiceBoard()?.let { remembered ->
-            boards.available().firstOrNull { it.dir.absolutePath == remembered.absolutePath }?.let(::loadBoard)
+        lookAgain()
+    }
+
+    /**
+     * The folder and the board drawn from last time, opened if they are there and nothing is open
+     * yet: at the start, and again when the person's folders were found where they moved (F12.3).
+     */
+    fun lookAgain() {
+        if (folder == null) lib.preferences.lastFolder()?.let { loadFolder(it) }
+        if (practiceBoard == null) {
+            lib.preferences.practiceBoard()?.let { remembered ->
+                boards.available().firstOrNull { it.dir.absolutePath == remembered.absolutePath }?.let(::loadBoard)
+            }
         }
     }
 

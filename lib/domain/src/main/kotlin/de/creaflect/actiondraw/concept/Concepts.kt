@@ -41,6 +41,13 @@ interface Concepts {
     fun register(dir: File, concept: Concept)
 
     /**
+     * The person's folders moved from [from] to [to] (F12.3): every concept recorded inside [from]
+     * whose folder is gone, and is found at the same place inside [to], is recorded there now —
+     * under the same id, so the boards that link it still find it.
+     */
+    fun followHome(from: File, to: File)
+
+    /**
      * Every concept: those recorded, and any concept folder in the concepts home not recorded
      * yet — recorded from now on, given an id if it has none. By kind, then name.
      */

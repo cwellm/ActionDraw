@@ -1652,7 +1652,7 @@ the user), nothing for Linux beyond the build script yet.
 2. ✅ **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
    removable again
 3. ✅ **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
-4. **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
+4. ✅ **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
    folders are, asked once and kept
 5. **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
    and a pose started from there
@@ -1697,20 +1697,38 @@ the user), nothing for Linux beyond the build script yet.
   left as they were; updated after closing it; uninstalled — the folder and both shortcuts gone,
   the 253 files of `~/.actiondraw` and the boards' home untouched
 
-### ⬜ F12.3 One library, set once
-- ⬜ Today each home is chosen where it is used — the boards' on the board list, the concepts',
-  the sketches', the collages', the drawing folder in the Practice room — and the defaults lie in
-  the user's home (`~/ActionDraw Boards`, …; `AppDirs`). One place in the app lists them all —
-  *Where your things are* — reachable from the palette, each changeable, each opened in the file
-  browser
-- ⬜ Set once, simply: one folder chosen as the library, with *Boards*, *Concepts*, *Sketches*,
-  *Collages* in it (made where missing, existing ones taken as they are); any of them can still
-  point elsewhere. On the first start, asked once; never again
-- ⬜ Kept where the settings are kept (`~/.actiondraw`), so the app can be moved, updated or
-  reinstalled and still finds everything; the board and concept registries follow a home that is
-  moved
-- ⬜ A library that cannot be found (a drive not mounted) says so and offers to look for it, and
-  forgets nothing
+### ✅ F12.3 One library, set once
+- ✅ *Where your things are* — **Your things** in the palette's corner, and **Settings → Show…** —
+  lists the four homes (`Home`: boards, concepts, sketches, collages) and the drawing folder, each
+  as it stands — there, not made yet (left as it came, made when first used), or not found — with
+  **Open** in the file manager (`FileManager`, the desktop's `DesktopFileManager`, a host service
+  like the browser) and **Change…**. The homes are still also chosen where they are used; every
+  way of changing one goes through the same `Lib.moveHome`. The Settings sheet lost the boards
+  home and the reference folder to it
+- ✅ The library: one folder chosen, *Boards*, *Concepts*, *Sketches*, *Collages* in it — one there
+  already taken as it is, also as *ActionDraw Boards*, …; the others made; if one cannot be made,
+  it says so and no home points there. On the first start the page opens by itself and asks —
+  **Choose a library folder…** or **Keep as it is**; closed in any way, it counts as asked
+  (`libraryAsked`), and later offers **Put everything in one folder…**. Changing a home moves
+  nothing: boards and concepts stay listed where they are, sketches and collages are opened from
+  their old folder — moving them along is not done (a question for the person, if wanted)
+- ✅ Kept in `~/.actiondraw/settings.properties`. A home pointed somewhere else takes along what
+  was kept inside the part that moved (`movedRoot`: `D:\Library\Boards` found at
+  `E:\Library\Boards` is the drive `D:\` → `E:\`), where it is gone and found at the same place
+  (`followed`): the boards and concepts recorded — ids, names, owners and nesting kept, a board met
+  meanwhile under the new home giving way to the one followed — the recent boards, sketches and
+  collages, the drawing folder and Practice's board; and every other home chosen and gone that is
+  found there: one found, all found. Nothing still where it was is touched
+- ✅ Nothing forgotten for being out of reach: the registries forget only a folder deleted from a
+  folder still there (and what was nested in it), not one whose whole place is gone; the recent
+  lists are written from what is kept, not from what is found today. A place chosen and not found
+  says so under the palette's links and on the page — *Not found* and **Look for it…**, the dialog
+  starting at the nearest folder still there; found, Practice opens its folder again
+  (`PracticeState.lookAgain`)
+- ✅ Tests: `PathsTest` (followed, movedRoot), `SettingsTest`, `MoveHomeTest`, `FileBoardsTest`,
+  `FileConceptsTest`, `LibraryStateTest`, `MenuExtrasTest`, and the first start drawn
+  (`00-where-your-things-are`). 763 green; 18 guards broken on purpose and seen red after a
+  no-op control
 
 ### ⬜ F12.4 Quick start: choose the pictures, and draw
 The person chooses different pictures nearly every time, so a quick start is not *the last
