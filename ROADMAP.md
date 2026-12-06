@@ -14,7 +14,9 @@ Background documents: [ACTIONDRAW_EXTENSION.md](ACTIONDRAW_EXTENSION.md) (explor
 [docs/Pencil-Engine-Architecture.md](docs/Pencil-Engine-Architecture.md)) ·
 [docs/Concepts-Ideation.md](docs/Concepts-Ideation.md) (M7) ·
 [CONCEPT.md](CONCEPT.md) (the vision, the atelier design language and the six rooms — M8, M9) ·
-[docs/Architecture.md](docs/Architecture.md) (the modules and their rules — M10).
+[docs/Architecture.md](docs/Architecture.md) (the modules and their rules — M10) ·
+[docs/Packaging-Windows.md](docs/Packaging-Windows.md) and [packaging/README.md](packaging/README.md)
+(building and installing — M11).
 
 ---
 
@@ -1632,6 +1634,142 @@ device   pen
 - ✅ Two docs set straight: `LensState`'s note that the Lens room "will" use it, and F8.4's
   "Live Sketch saves into a concept", long done
 - ✅ Broken on purpose and seen red after a no-op control stayed green: 31 guards — the board room listing and pinning, a concept's folder, a sketch saved onto a board and into a concept, the Practice room's board and pin, the Lens room's pin; the seam offering a picture back to its own room, not opening the room or not handing over, a receiver left out; Sketch going on with a sketched picture, refusing a page, the Lens taking one; the routes a card, the card's menu, the ring, a concept, a pose, Sketch's and the Lens's headers ask for and send along, a session waiting while its picture is away; Back, home to a waiting session, entering again; the room on screen in its colours, RoomTheme's colour — and the build refuses the domain the design, and the rooms each other
+
+---
+
+## ✅ M11 — Operational smoothness
+
+Asked 2026-12-04, on `dev/operational-simplicity`: the app does a great deal by now, but getting it
+built, put somewhere, pointed at one's own things and into a pose still takes knowing how it is
+made. This milestone makes it ordinary to use: one command builds it, it runs from any folder or
+from the Start menu, it is told once where everything lives, and a pose is chosen and started
+quickly. Settled with the person on 2026-12-04; no portable mode for now (the settings stay with
+the user), nothing for Linux beyond the build script yet.
+
+**The next steps, in order** — each small enough to be used as soon as it is done:
+1. ✅ **F12.1** the build scripts: `dist/ActionDraw` from one command, the tests only with `-Full`;
+   `QUICK_SETUP.md`
+2. ✅ **F12.2** `-Install` on Windows: a Start-menu entry and a desktop shortcut, updated in place,
+   removable again
+3. ✅ **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
+4. ✅ **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
+   folders are, asked once and kept
+5. ✅ **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
+   and a pose started from there
+
+### ✅ F12.1 One command builds it into `dist`
+- ✅ `build.ps1` (PowerShell, Windows PowerShell 5.1 and later) and `build.sh` (bash; Linux and Git
+  Bash) at the root of the repository: with no arguments they build the whole thing — **no
+  tests** — and leave the runnable app, `ActionDraw.exe` (on Linux `bin/ActionDraw`) with its own
+  Java runtime, in `dist/ActionDraw`. What is copied there is the app image Gradle already makes
+  (`createDistributable`); nothing is hand-assembled. A build from scratch of what changed since
+  the last takes seconds
+- ✅ `-Full` (`--full`): the tests and the lint first, and nothing built where they fail — a quarter
+  of an hour for the whole suite; Gradle runs again only the tests whose code changed
+- ✅ Plain messages, not stack traces: no Java found, a Java older than 17, a Java with no
+  `jpackage` (a runtime, not a JDK), Gradle failing, the tests failing; at the end, where the app is
+  and how large (126 MB)
+- ✅ `dist` keeps one app, replaced each time — moved aside first, so a build while the app runs from
+  `dist` stops with a plain message and leaves it whole, where deleting would have left half of it
+- ✅ `QUICK_SETUP.md` at the root: what is needed, the one command, its parameter, where the app
+  lands; the README and `packaging/README.md` point to it. `dist/` ignored by git
+- ✅ Checked by hand: both scripts built `dist/ActionDraw`; a copy in another folder started and
+  opened its window (the launcher hands off to a child process with the window); `JAVA_HOME`
+  pointing nowhere, `dist` in use (both scripts, the 200 files left as they were) and a test broken
+  for `-Full` (nothing built, `dist` untouched) each stopped as they should. There is one drive on
+  this machine, so another drive was not tried
+
+### ✅ F12.2 Installed on Windows, in the Start menu and on the desktop
+- ✅ `build.ps1 -Install`: builds as F12.1 does, then installs for the user alone, without admin
+  rights — the app into `%LOCALAPPDATA%\Programs\ActionDraw`, a Start-menu entry *ActionDraw* and
+  a desktop shortcut, both with its icon. Run again, it updates in place. With `-Full`, tested
+  before it is built and installed
+- ✅ `build.ps1 -Uninstall`: the app and its shortcuts gone; the person's settings, boards,
+  concepts, sketches and collages left alone, and said so. Nothing built for it
+- ✅ The installed app is replaced as `dist` is: moved aside first, so updating or uninstalling while
+  it runs stops with a plain message and leaves it whole, shortcuts and all
+- ✅ The MSI (`packageMsi`, `docs/Packaging-Windows.md`) stays for handing the app to someone else;
+  `-Install` is for one's own machine, and needs no WiX
+- ✅ In `QUICK_SETUP.md`: `-Install`, `-Uninstall`, `-Full`, in a table beside `build.sh`'s
+- ✅ Checked by hand: `-Install -Uninstall` refused, `-Uninstall` with nothing installed said so;
+  installed — both shortcuts on the installed `ActionDraw.exe` with its icon — and started from the
+  Start-menu entry; updating and uninstalling while it ran refused, the 200 files and the shortcuts
+  left as they were; updated after closing it; uninstalled — the folder and both shortcuts gone,
+  the 253 files of `~/.actiondraw` and the boards' home untouched
+
+### ✅ F12.3 One library, set once
+- ✅ *Where your things are* — **Your things** in the palette's corner, and **Settings → Show…** —
+  lists the four homes (`Home`: boards, concepts, sketches, collages) and the drawing folder, each
+  as it stands — there, not made yet (left as it came, made when first used), or not found — with
+  **Open** in the file manager (`FileManager`, the desktop's `DesktopFileManager`, a host service
+  like the browser) and **Change…**. The homes are still also chosen where they are used; every
+  way of changing one goes through the same `Lib.moveHome`. The Settings sheet lost the boards
+  home and the reference folder to it
+- ✅ The library: one folder chosen, *Boards*, *Concepts*, *Sketches*, *Collages* in it — one there
+  already taken as it is, also as *ActionDraw Boards*, …; the others made; if one cannot be made,
+  it says so and no home points there. On the first start the page opens by itself and asks —
+  **Choose a library folder…** or **Keep as it is**; closed in any way, it counts as asked
+  (`libraryAsked`), and later offers **Put everything in one folder…**. Changing a home moves
+  nothing: boards and concepts stay listed where they are, sketches and collages are opened from
+  their old folder — moving them along is not done (a question for the person, if wanted)
+- ✅ Kept in `~/.actiondraw/settings.properties`. A home pointed somewhere else takes along what
+  was kept inside the part that moved (`movedRoot`: `D:\Library\Boards` found at
+  `E:\Library\Boards` is the drive `D:\` → `E:\`), where it is gone and found at the same place
+  (`followed`): the boards and concepts recorded — ids, names, owners and nesting kept, a board met
+  meanwhile under the new home giving way to the one followed — the recent boards, sketches and
+  collages, the drawing folder and Practice's board; and every other home chosen and gone that is
+  found there: one found, all found. Nothing still where it was is touched
+- ✅ Nothing forgotten for being out of reach: the registries forget only a folder deleted from a
+  folder still there (and what was nested in it), not one whose whole place is gone; the recent
+  lists are written from what is kept, not from what is found today. A place chosen and not found
+  says so under the palette's links and on the page — *Not found* and **Look for it…**, the dialog
+  starting at the nearest folder still there; found, Practice opens its folder again
+  (`PracticeState.lookAgain`)
+- ✅ Tests: `PathsTest` (followed, movedRoot), `SettingsTest`, `MoveHomeTest`, `FileBoardsTest`,
+  `FileConceptsTest`, `LibraryStateTest`, `MenuExtrasTest`, and the first start drawn
+  (`00-where-your-things-are`). 763 green; 18 guards broken on purpose and seen red after a
+  no-op control
+
+### ✅ F12.4 Quick start: choose the pictures, and draw
+The person chooses different pictures nearly every time, so a quick start is not *the last
+pictures again*: it is a quick way to choose, and then the pose.
+- ✅ **The pencil.** As the person asked (2026-12-06): the pencil lying beside the palette is the
+  way in — a click on it, hit exactly where it is drawn (`liesOnPencil`, `PalettePencil`), lifts it
+  and opens the Practice room straight on the picker under the room's pigment; `Q` on the palette
+  does the same where the window is too small for the pencil. Lettered beside it, *pick it up:
+  quick start*; in the hotkey sheet
+- ✅ **Folders and boards to draw from, kept.** The room draws from any number of sources together
+  (`DrawingSource`: a folder or a board, on or off) — added, taken off the list (nothing in it
+  touched), switched on and off as a whole, from the one *Drawing from* menu. Boards are folded into
+  the same list. Kept in `~/.actiondraw` (`drawingSources`), and followed where a home moves
+  (F12.3); on the first start the folder or the board drawn from before is the list. Seen and redo
+  stay with each source's own folder, each picture keyed to the source it came from
+- ✅ **The pictures flat.** The picker shows every source that is on as one grid, a group under
+  each name: a click chooses that picture alone — a single picture is a whole session — Ctrl+click
+  adds or takes away, Shift+click a run from the one clicked last, a double-click draws it at once;
+  *All*, *None*, and *all* / *none* over each source. A picture in two sources is drawn once. The
+  choice is not kept for next time: the sources are, and the pictures are chosen anew
+- ✅ **What is in the folders now.** A folder is read as it is each time the picker opens and each
+  time a session starts — pictures added since are there, those taken away are gone; a board shows
+  what is on it, its own copies
+- ✅ **Quick.** Beside the pictures the timing and the lens panel, Start under it; `Enter` starts,
+  `Esc` goes to the exercises. The timing and the lens a session in the room started with come back
+  after a restart (`practiceSetup`)
+- ✅ *Where your things are* lists every drawing folder, each looked for in its own place
+- ✅ Tests: `QuickStartTest`, `PickerTest`, `PaletteTest` (the pencil's hit, a click on it and beside
+  it, `Q`), `KeysTest`, `SettingsTest`, `LibraryStateTest`, the way from the pencil to the picker
+  drawn (`03a-quick-start`); the Practice tests carried over to several sources. 21 guards broken on purpose and seen red after a no-op control
+
+### ✅ F12.5 The clock from the top
+- ✅ `T` gives the picture on screen its whole time again and keeps it running: at 1:50 of 2:00 it
+  is 2:00 again; paused, it stays paused at 2:00; in a ramp, the pose's own length
+  (`PracticeState.clockFromTheTop`, which replaces an unused `play`). The session's second hand
+  starts again from it, so its first second is a whole one. In the hotkey sheet and the README; a
+  click on the ensō stays a pause — pausing and starting again are two things
+- ✅ Tested: `SessionKeysTest` (`T` running and paused, on the same picture), `SessionChromeTest`
+  (the first second after it a whole one). Broken on purpose and seen red after a no-op control
+  stayed green: 5 guards — `T` giving no time back, starting a paused clock, the second hand not
+  told, the old second running out after it, `T` nobody's key
 
 ---
 

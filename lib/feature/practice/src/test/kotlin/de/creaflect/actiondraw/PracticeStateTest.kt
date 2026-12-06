@@ -45,7 +45,7 @@ class PracticeStateTest {
         makeImages("a.jpg", "b.jpg", "c.jpg")
         val state = newState()
         state.selectFolder(dir)
-        state.toggleSelected("b.jpg") // deselect b -> selection = {a, c}
+        state.toggleChosen(File(dir, "b.jpg")) // deselect b -> selection = {a, c}
         assertEquals(2, state.selectedCount)
 
         state.start()
@@ -57,9 +57,9 @@ class PracticeStateTest {
         makeImages("a.jpg", "b.jpg")
         val state = newState()
         state.selectFolder(dir)
-        state.toggleSelected("a.jpg")
+        state.toggleChosen(File(dir, "a.jpg"))
         assertEquals(1, state.selectedCount)
-        state.toggleSelected("a.jpg") // back to the full set -> "all images" (null selection)
+        state.toggleChosen(File(dir, "a.jpg")) // back to the full set -> "all images" (null selection)
         assertEquals(null, state.selection)
         assertEquals(2, state.selectedCount)
     }
@@ -175,7 +175,7 @@ class PracticeStateTest {
 
         val state = newState()
         state.selectFolder(dir)
-        state.toggleSelected("b.jpg") // selection = {a, c}
+        state.toggleChosen(File(dir, "b.jpg")) // selection = {a, c}
         state.start()
         assertEquals(2, state.pool.size)
 
@@ -238,12 +238,13 @@ class PracticeStateTest {
     }
 
     @Test
-    fun aLastFolderThatNoLongerExistsIsIgnored() {
+    fun aLastFolderThatNoLongerExistsDrawsNothingAndIsKept() {
         files.preferences.setLastFolder(File(dir, "deleted-since-last-run"))
 
         val restarted = newState()
         assertNull(restarted.folder)
         assertEquals(0, restarted.totalCount)
+        assertEquals(listOf(File(dir, "deleted-since-last-run").absolutePath), restarted.sources.map { it.dir.absolutePath }, "not forgotten: it may be back")
     }
 
     // ---- Redo flags ----

@@ -68,6 +68,13 @@ interface Boards {
     /** Notes that [dir] was opened: first among the recent boards, and recorded if it was not. */
     fun opened(dir: File)
 
+    /**
+     * The person's folders moved from [from] to [to] (F12.3): every board recorded inside [from]
+     * whose folder is gone, and is found at the same place inside [to], is recorded there now —
+     * its name, its owner and the boards nested in it kept.
+     */
+    fun followHome(from: File, to: File)
+
     // ---- Making, deleting, moving ----
 
     /**

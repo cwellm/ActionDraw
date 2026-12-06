@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.creaflect.actiondraw.GridMode
+import de.creaflect.actiondraw.Home
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.LoadResult
 import de.creaflect.actiondraw.Room
@@ -21,6 +22,7 @@ import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.image.SheetCell
 import de.creaflect.actiondraw.image.relKey
 import de.creaflect.actiondraw.isInside
+import de.creaflect.actiondraw.moveHome
 import de.creaflect.actiondraw.newId
 import de.creaflect.actiondraw.platform.Browser
 import de.creaflect.actiondraw.platform.FileDialogs
@@ -246,8 +248,14 @@ class BoardState(
     var boardsHomeTick by mutableStateOf(0)
         private set
 
+    /** New boards are made in [dir] from now on; boards recorded in the old home, gone and found here, follow. */
     fun setBoardsHomeDir(dir: File) {
-        lib.preferences.setBoardsHome(dir)
+        lib.moveHome(Home.BOARDS, dir)
+        boardsHomeTick++
+    }
+
+    /** The boards home was changed elsewhere — on *Where your things are*: the lists look again. */
+    fun homeMoved() {
         boardsHomeTick++
     }
 

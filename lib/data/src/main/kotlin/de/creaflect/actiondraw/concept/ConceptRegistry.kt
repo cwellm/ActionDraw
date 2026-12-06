@@ -2,6 +2,7 @@ package de.creaflect.actiondraw.concept
 
 import de.creaflect.actiondraw.board.toEntry
 import de.creaflect.actiondraw.board.toJson
+import de.creaflect.actiondraw.followed
 import de.creaflect.actiondraw.isInside
 import de.creaflect.actiondraw.model.ConceptEntryJson
 import kotlinx.serialization.builtins.ListSerializer
@@ -51,10 +52,23 @@ internal class ConceptRegistry(private val dir: File) {
         )
     }
 
-    /** Drops entries whose folder has vanished. */
+    /** Follows the person's folders from [from] to [to], as `BoardRegistry.follow` does — ids kept. */
+    fun follow(from: File, to: File) {
+        val all = entries()
+        val moved = all.mapNotNull { entry -> followed(entry.dir, from, to)?.let { entry to entry.copy(path = it.absolutePath) } }.toMap()
+        if (moved.isEmpty()) return
+        save(all.mapNotNull { entry -> moved[entry] ?: entry.takeIf { moved.values.none { m -> entry.isAt(m.dir) || entry.id == m.id } } })
+    }
+
+    /**
+     * Forgets the concepts that were deleted — a folder gone from a folder still there — and keeps
+     * those whose whole place is gone, a drive not connected, a home moved, as `BoardRegistry.prune`.
+     */
     fun prune() {
-        val live = entries().filter { it.dir.isDirectory }
-        if (live.size != entries().size) save(live)
+        val all = entries()
+        val deleted = all.filter { !it.dir.isDirectory && it.dir.parentFile?.isDirectory == true }
+        val dropped = all.filter { entry -> deleted.any { entry.isAt(it.dir) || entry.dir.isInside(it.dir) } }.toSet()
+        if (dropped.isNotEmpty()) save(all - dropped)
     }
 
     private fun save(list: List<ConceptEntry>) {

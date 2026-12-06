@@ -102,8 +102,10 @@ internal fun handleKey(event: KeyEvent, rooms: Rooms, windowState: WindowState):
         Screen.Practice -> when (practice.page) {
             PracticePage.Summary -> handleSummaryKey(event.key, practice)
 
+            // The quick start: Enter starts with what is chosen, Esc goes to the exercises.
             PracticePage.Picker -> when (event.key) {
-                Key.Escape, Key.Enter -> { practice.closePicker(); true }
+                Key.Escape -> { practice.closePicker(); true }
+                Key.Enter, Key.NumPadEnter -> { practice.start(); true }
                 else -> false
             }
 

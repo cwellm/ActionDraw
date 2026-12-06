@@ -3,6 +3,7 @@ package de.creaflect.actiondraw.concept
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.creaflect.actiondraw.Home
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.LoadResult
 import de.creaflect.actiondraw.Room
@@ -22,6 +23,7 @@ import de.creaflect.actiondraw.board.NoteKind
 import de.creaflect.actiondraw.handoff.Handed
 import de.creaflect.actiondraw.handoff.Handoff
 import de.creaflect.actiondraw.handoff.Route
+import de.creaflect.actiondraw.moveHome
 import de.creaflect.actiondraw.newId
 import de.creaflect.actiondraw.platform.Browser
 import de.creaflect.actiondraw.platform.FileDialogs
@@ -112,7 +114,12 @@ class ConceptState(
     fun conceptsHome(): File = lib.preferences.conceptsHome()
 
     fun setConceptsHomeDir(dir: File) {
-        lib.preferences.setConceptsHome(dir)
+        lib.moveHome(Home.CONCEPTS, dir)
+        listTick++
+    }
+
+    /** The concepts home was changed elsewhere — on *Where your things are*: the list looks again. */
+    fun homeMoved() {
         listTick++
     }
 

@@ -20,7 +20,7 @@ fun PracticeRoom(
 ) {
     when (state.page) {
         PracticePage.Menu -> PracticeScreen(state, onHome = onHome)
-        PracticePage.Picker -> PickerScreen(state, thumbs)
+        PracticePage.Picker -> PickerScreen(state, thumbs, onHome = onHome)
         PracticePage.Session -> SessionScreen(state, onToggleFullscreen, isFullscreen)
         PracticePage.Summary -> SummaryScreen(state, thumbs)
     }

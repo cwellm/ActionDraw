@@ -14,6 +14,7 @@ import de.creaflect.actiondraw.lens.LensHost
 import de.creaflect.actiondraw.lens.LensRoomState
 import de.creaflect.actiondraw.platform.Browser
 import de.creaflect.actiondraw.platform.FileDialogs
+import de.creaflect.actiondraw.platform.FileManager
 import de.creaflect.actiondraw.platform.HostPreferences
 import de.creaflect.actiondraw.platform.SystemClipboard
 import de.creaflect.actiondraw.practice.PracticeState
@@ -91,6 +92,9 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
 
     val practice = PracticeState(lib, dialogs = host.dialogs, boards = boards, handoff = handoff)
 
+    /** Where the person's things are (F12.3): each home and the drawing folder, and the library. */
+    val library = LibraryState(lib, host.dialogs, host.files, boards, concepts, practice)
+
     /** Live Sketch saves into the boards and the concepts, and takes pictures handed to it. */
     val sketch: SketchState = SketchState(
         lib,
@@ -127,15 +131,16 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
 }
 
 /**
- * What the host offers the rooms: its clipboard, its browser, its file dialogs, and what the person
- * chose in its settings. The desktop's are Main's to choose; [None] is a host without any — what a
- * test gets.
+ * What the host offers the rooms: its clipboard, its browser, its file dialogs, what the person
+ * chose in its settings, and its file manager. The desktop's are Main's to choose; [None] is a
+ * host without any — what a test gets.
  */
 class HostServices(
     val clipboard: SystemClipboard,
     val browser: Browser,
     val dialogs: FileDialogs,
     val preferences: HostPreferences,
+    val files: FileManager = FileManager.None,
 ) {
     companion object {
         val None = HostServices(SystemClipboard.None, Browser.None, FileDialogs.None, HostPreferences { false })

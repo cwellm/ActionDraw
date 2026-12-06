@@ -62,6 +62,7 @@ import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.practice.PracticeState
+import de.creaflect.actiondraw.samePathAs
 
 /**
  * The Practice room (F9.6): the exercises as index cards taped to the table, and beside them
@@ -169,10 +170,10 @@ private fun ExerciseCard(exercise: Exercise, chosen: Boolean, onChoose: () -> Un
     }
 }
 
-/** Where the pictures come from, how long each pose is, and Start. */
+/** How long each pose is, the lens to start with, and Start — on the menu, and beside the picker. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TimingPanel(state: PracticeState, modifier: Modifier) {
+internal fun TimingPanel(state: PracticeState, modifier: Modifier) {
     val exercise = state.exercise
     val plan = state.rampPlan
     Column(modifier.clip(RoundedCornerShape(12.dp)).background(Design.colors.board).padding(22.dp)) {
@@ -238,11 +239,12 @@ private fun TimingPanel(state: PracticeState, modifier: Modifier) {
 }
 
 /**
- * Where the pictures come from, in one line: a folder or a board - chosen from one menu, a board
- * with ultramarine's dot - how many are unseen, and the pictures to draw from it.
+ * Where the pictures come from, in one line (F12.4): the folders and boards on — one menu of every
+ * one, each switched on and off there, more added, one taken off — how many are unseen, and the
+ * pictures to choose from them. In the picker ([inPicker]) the pictures are already there.
  */
 @Composable
-private fun DrawingFrom(state: PracticeState) {
+internal fun DrawingFrom(state: PracticeState, inPicker: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val board = state.practiceBoard
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -260,47 +262,77 @@ private fun DrawingFrom(state: PracticeState) {
             ) {
                 if (board != null) PigmentDab(Room.BOARDS.pigment, size = 10.dp, seed = Room.BOARDS.seed)
                 Text(
-                    board?.name ?: state.folder?.name ?: "no folder yet",
+                    state.drawingFrom,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = Design.colors.text,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 220.dp),
+                    modifier = Modifier.widthIn(max = 260.dp),
                 )
-                Text(if (board != null) "board ▾" else "folder ▾", fontSize = 12.sp, color = Design.colors.muted)
+                Text("▾", fontSize = 12.sp, color = Design.colors.muted)
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuItem(onClick = {
-                    open = false
-                    state.dialogs.chooseFolder(state.folder, "Select image folder")?.let { state.selectFolder(it) }
-                }, modifier = Modifier.testTag("source-folder")) { Text("A folder…") }
-                val boards = state.boards()
-                if (boards.isNotEmpty()) Divider()
-                boards.forEach { board ->
-                    DropdownMenuItem(onClick = {
-                        open = false
-                        state.selectBoard(board)
-                    }, modifier = Modifier.testTag("source-board-" + board.name)) {
-                        PigmentDab(Room.BOARDS.pigment, size = 10.dp, seed = Room.BOARDS.seed)
-                        Spacer(Modifier.width(8.dp))
-                        Text(board.name)
-                    }
-                }
-            }
+            SourcesMenu(state, open) { open = false }
         }
-        if (state.folder != null) {
+        if (state.totalCount > 0) {
             Text(
                 if (state.selection == null) "${state.unseenCount} of ${state.totalCount} unseen"
                 else "${state.unseenCount} of ${state.selectedCount} chosen unseen",
                 fontSize = 12.sp,
                 color = Design.colors.muted,
             )
-            TextButton(onClick = { state.openPicker() }) {
+            if (!inPicker) {
+                TextButton(onClick = { state.openPicker() }, modifier = Modifier.testTag("choose-pictures")) {
+                    Text(
+                        if (state.selection == null) "Choose pictures… (all ${state.totalCount})"
+                        else "Choose pictures… (${state.selectedCount} of ${state.totalCount})",
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Every folder and board the room draws from, each ticked while it is on — a click switches it,
+ * × takes it off the list (nothing in it is touched) — then a folder or a board to add.
+ */
+@Composable
+private fun SourcesMenu(state: PracticeState, expanded: Boolean, onDismiss: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        state.sources.forEach { source ->
+            val name = state.nameOf(source)
+            DropdownMenuItem(onClick = { state.switch(source, !source.on) }, modifier = Modifier.testTag("source-$name")) {
+                Text(if (source.on) "✓" else "", fontSize = 14.sp, color = Room.PRACTICE.pigment.glow, modifier = Modifier.width(18.dp))
+                if (source.board) {
+                    PigmentDab(Room.BOARDS.pigment, size = 10.dp, seed = Room.BOARDS.seed)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(name, color = if (source.on) Design.colors.text else Design.colors.muted)
+                if (!source.dir.isDirectory) Text("  not found", fontSize = 12.sp, color = Design.colors.muted)
+                Spacer(Modifier.width(16.dp))
                 Text(
-                    if (state.selection == null) "Choose pictures… (all ${state.totalCount})"
-                    else "Choose pictures… (${state.selectedCount} of ${state.totalCount})",
+                    "×",
+                    fontSize = 16.sp,
+                    color = Design.colors.muted,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(4.dp))
+                        .clickable(role = Role.Button, onClickLabel = "Take $name off the list") { state.remove(source) }
+                        .padding(horizontal = 6.dp)
+                        .testTag("source-remove-$name"),
                 )
+            }
+        }
+        if (state.sources.isNotEmpty()) Divider()
+        DropdownMenuItem(onClick = {
+            onDismiss()
+            addFolder(state)
+        }, modifier = Modifier.testTag("source-folder")) { Text("Add a folder…") }
+        state.boards().filter { board -> state.sources.none { it.board && it.dir.samePathAs(board.dir) } }.forEach { board ->
+            DropdownMenuItem(onClick = { state.addBoard(board) }, modifier = Modifier.testTag("source-board-" + board.name)) {
+                PigmentDab(Room.BOARDS.pigment, size = 10.dp, seed = Room.BOARDS.seed)
+                Spacer(Modifier.width(8.dp))
+                Text("Add " + board.name)
             }
         }
     }

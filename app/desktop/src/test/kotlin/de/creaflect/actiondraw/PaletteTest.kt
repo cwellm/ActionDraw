@@ -4,23 +4,30 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.runDesktopComposeUiTest
 import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.ui.AtelierTheme
 import de.creaflect.actiondraw.ui.PALETTE_ORDER
+import de.creaflect.actiondraw.ui.PalettePencil
 import de.creaflect.actiondraw.ui.PaletteScreen
+import de.creaflect.actiondraw.ui.liesOnPencil
 import de.creaflect.actiondraw.ui.paletteStep
 import de.creaflect.actiondraw.ui.stepRoom
 import org.junit.After
@@ -28,6 +35,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -242,5 +251,57 @@ class PaletteTest {
         rule.onNodeWithTag("well-concepts").performKeyInput { pressKey(Key.Enter) }
         rule.waitForIdle()
         assertEquals(listOf(Room.COLLAGE, Room.COLLAGE, Room.CONCEPTS), opened)
+    }
+
+    // ---- The pencil: the quick start (F12.4) ----
+
+    @Test
+    fun thePencilIsHitWhereItIsDrawnAndNowhereElse() {
+        val tip = Offset(100f, 500f)
+        fun along(d: Float, off: Float = 0f): Offset {
+            val a = Math.toRadians(-11.0)
+            return Offset(tip.x + d * cos(a).toFloat() - off * sin(a).toFloat(), tip.y + d * sin(a).toFloat() + off * cos(a).toFloat())
+        }
+        fun on(at: Offset) = liesOnPencil(at, tip, 300f, 18f, -11f)
+        assertTrue(on(along(150f)), "its middle")
+        assertTrue(on(along(2f)) && on(along(298f)), "its point and its rubber")
+        assertTrue(on(along(150f, 8f)) && on(along(150f, -8f)), "either edge")
+        assertFalse(on(along(150f, 12f)) || on(along(150f, -12f)), "beside it")
+        assertFalse(on(along(-4f)) || on(along(304f)), "before its point, past its end")
+        assertFalse(on(Offset(tip.x + 150f * cos(Math.toRadians(11.0)).toFloat(), tip.y + 150f * sin(Math.toRadians(11.0)).toFloat())), "turned the other way")
+    }
+
+    @Test
+    fun aClickOnThePencilIsTheQuickStartAndSoIsQ() = runDesktopComposeUiTest(width = 1120, height = 770) {
+        var picked = 0
+        setContent {
+            AtelierTheme {
+                PaletteScreen(paletteWells(null, false), Room.PRACTICE, onSelect = {}, onOpen = {}, onPencil = { picked++ })
+            }
+        }
+        waitForIdle()
+        val tip = Offset(PalettePencil.LEFT.value * density.density, 770f - PalettePencil.ABOVE_BOTTOM.value * density.density)
+        val a = Math.toRadians(PalettePencil.DEGREES.toDouble())
+        val middle = Offset(tip.x + 150f * density.density * cos(a).toFloat(), tip.y + 150f * density.density * sin(a).toFloat())
+
+        val beside = middle + Offset(0f, 30f * density.density)
+        onNodeWithTag("palette-pencil").performTouchInput { click(beside) }
+        waitForIdle()
+        assertEquals(0, picked, "beside the pencil: nothing")
+        onNodeWithTag("palette-pencil").performMouseInput { click(middle) }
+        waitForIdle()
+        assertEquals(1, picked, "on it: the quick start")
+
+        onNodeWithTag("well-practice").requestFocus()
+        onNodeWithTag("well-practice").performKeyInput { pressKey(Key.Q) }
+        waitForIdle()
+        assertEquals(2, picked, "Q, where the pencil is out of reach")
+    }
+
+    @Test
+    fun withNoQuickStartThePencilOnlyLiesThere() {
+        rule.setContent { AtelierTheme { PaletteScreen(paletteWells(null, false), Room.PRACTICE, onSelect = {}, onOpen = {}) } }
+        rule.waitForIdle()
+        rule.onNodeWithTag("palette-pencil").assertDoesNotExist()
     }
 }

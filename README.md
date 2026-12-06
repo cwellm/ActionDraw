@@ -12,7 +12,8 @@ A small desktop tool for **action drawing**, in three parts:
   graphite, undo, save the picture with its strokes, hand it to a board or a concept.
 
 Built with Compose for Desktop (Kotlin/JVM), so the same code runs on Windows and Linux
-(e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md).
+(e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md). To build it and
+start it, in one command: [QUICK_SETUP.md](QUICK_SETUP.md).
 
 ## The palette — home
 
@@ -27,11 +28,33 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   `Tab` turn the palette, `Enter` opens. The well you chose is remembered for the next start.
 - `Esc` climbs out of any room, and from the top of a room it lands back on the palette; so does
   the small palette button at the start of every room's header.
-- **Settings** and **Hotkeys** sit in the palette's top right corner.
+- **Your things**, **Settings** and **Hotkeys** sit in the palette's top right corner.
+- **The pencil** beside the palette is the **quick start**: pick it up — a click on it, or `Q` —
+  and the Practice room opens straight on its pictures, the timing beside them (see *Quick start*
+  below).
 - A room opens as its colour spreads from the well like watercolour, and drains back into it on
   the way home. While you draw, Live Sketch's header, tray and paper and a session's controls step back — in a
   pose the picture grows into the controls' room — and bring the pointer to them and they return. **Settings → Reduce motion** keeps all of this to short
   fades; until it is set, it follows Windows' *Show animations*.
+
+### Where your things are
+- **Your things**, in the palette's corner (also **Settings → Show…**), lists where everything of
+  yours lives: the homes of the **boards**, **concepts**, **sketches** and **collages**, and the
+  **drawing folder** Practice draws from — each with **Open** (in Explorer) and **Change…**.
+- On the first start it opens by itself and asks once. **Choose a library folder…** puts
+  everything in one folder, with *Boards*, *Concepts*, *Sketches* and *Collages* inside — folders
+  already there (also *ActionDraw Boards*, …) are taken as they are, the others made; **Keep as it
+  is** leaves the homes where they are. Later, **Put everything in one folder…** does the same.
+  Changing a home moves nothing: boards and concepts made so far stay listed where they are;
+  sketches and collages are opened from their old folder.
+- It is all kept in `~/.actiondraw`, not beside the app: moved, updated or reinstalled, the app
+  still finds everything.
+- A place chosen and not found — a drive not connected, a folder moved — is said quietly under the
+  palette's links and on the page, with **Look for it…**, whose folder dialog opens as near to
+  where it was as is still there. Nothing kept in it is forgotten meanwhile: not the boards and
+  concepts recorded, not the recent ones. Found elsewhere, what was kept inside it follows; where
+  the whole drive moved — `D:\Library\Boards` found at `E:\Library\Boards` — the other homes and the
+  drawing folder on it are found with it.
 
 ## Draw — timed reference practice
 
@@ -45,12 +68,15 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   glass slides, each showing the picture through itself, and the knobs — Light, Blur, Mirror,
   Flip, Invert, Shards, Grid, Glass. What a lens or a knob can be set to opens right above it;
   a click on the chosen slide again, or ×, puts it away.
-- **Drawing from** is one menu: a folder, or any **board** — its own pictures and its concepts',
-  seen and redo kept in the board's folder. Any exercise can **start with a lens**; choosing one
-  makes it a lens study.
-- Pick a folder; images are shown in **random order**. The folder is **remembered across
-  restarts** (`~/.actiondraw/settings.properties`); a folder that has moved or been deleted is
-  silently forgotten.
+- **Drawing from** is one menu of every **folder** and **board** the room draws from, any number
+  of them together: a click switches one on or off, × takes it off the list (nothing in it is
+  touched), *Add a folder…* and the boards add more. A board brings its own pictures and its
+  concepts'; seen and redo stay with each source's own folder. Any exercise can **start with a
+  lens**; choosing one makes it a lens study.
+- Images are shown in **random order**. The folders and boards — and which are on — are
+  **remembered across restarts** (`~/.actiondraw/settings.properties`), and so are the timing and
+  the lens of the last session; one that cannot be found is not forgotten — the palette says so,
+  and *Where your things are* looks for it.
 - **Fixed time per image**: 30 s to 10 min in 30 s steps, then up to 60 min in coarser steps.
   Adjust it **while paused** mid-session — the elapsed time is left untouched.
 - **Gesture ramps**: predefined life-drawing structures that advance from short poses to longer
@@ -112,9 +138,15 @@ it — or right-click, or `Esc` — and you are back to the whole. The lenses, t
 knobs work through the glass as on the picture; a new pose starts whole. Drawing what a bulge or
 a pinch shows, rather than what you know is there, is the exercise.
 
-### Choosing & remembering pictures
-- **Picture picker** (Practice → "Choose pictures…"): a thumbnail grid to include/exclude images,
-  with All/None; sessions draw only from the selection.
+### Quick start: choosing the pictures
+- **The picker** — the palette's pencil, `Q` there, or Practice → *Choose pictures…* — shows the
+  pictures of every folder and board that is on, flat, under each one's name, read as they are
+  each time it opens: pictures added since are there, those taken away are gone. Beside them the
+  timing and the lens as last set, and **Start** (`Enter`); `Esc` goes to the exercises.
+- **A click** chooses that picture alone — a single picture is a whole session; **Ctrl+click** adds
+  or takes away, **Shift+click** a run, a **double-click** draws it at once. *All*, *None*, and
+  *all* / *none* over each source. The choice is not kept for next time: the folders are, and the
+  pictures are chosen anew. A picture in two sources is drawn once.
 - **Remembers what you've drawn**: shown images are recorded per folder in
   `.actiondraw_seen.txt` and skipped next time. Once every (selected) image has been shown, the
   cycle resets — for the current selection only.
@@ -178,8 +210,8 @@ takes a button, `Esc` closes it.
 
 ### Settings and hotkeys
 - **Settings** and **Hotkeys** are links in the palette's top right corner, and
-  entries in every board's **⋯** menu. On the palette, Settings holds the boards home, the
-  reference folder, and whether dragged cards snap to their neighbours' centre lines — **off**
+  entries in every board's **⋯** menu. On the palette, Settings leads to *Where your things are*
+  and holds whether dragged cards snap to their neighbours' centre lines — **off**
   unless you switch it on — and Hotkeys lists every shortcut for the palette, the session, the board and the sketch.
   Inside a board, both show only what pertains to the board: *Board settings* (boards home,
   snapping) and the board's hotkeys.
@@ -228,6 +260,9 @@ takes a button, `Esc` closes it.
 - **Change home…** sets where *new* boards are created. Boards you already have stay exactly where
   they are and stay in the list — moving the home adds a place to look, it never hides or moves
   anything.
+- A board folder deleted in Explorer is forgotten; one whose whole place is out of reach — a drive
+  not connected — is kept, and listed again when it is back. Pointed at where its home moved, the
+  boards recorded there follow, with their names and nesting.
 - **Delete…** on a board tile follows whose folder it is. A folder ActionDraw created for the board
   is deleted along with it; a folder that was already yours — one you opened with *Explore…* — is
   kept, and only stops being a board. The tick in the dialog lets you choose the other way in
@@ -516,6 +551,7 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 | Key | Action |
 |---|---|
 | `Space` | play / pause — whichever button was clicked last |
+| `T` | the picture's whole time again, still running (paused, it stays paused) |
 | `←` / `→` | previous / next image |
 | `1`–`9` | view mode (None … Notan) |
 | `N` | Notan view |
@@ -529,8 +565,8 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 | `A` | toggle auto-advance |
 | `F` | toggle fullscreen |
 | `L` · `O` · `+` / `−` | the glass: take up / put away · next optic · nearer / further |
-| `Esc` | lift the glass · put it away · the whole picture · leave fullscreen · stop session · close picker/summary |
-| `Enter` | close picker/summary |
+| `Esc` | lift the glass · put it away · the whole picture · leave fullscreen · stop session · from the picker to the exercises · close the summary |
+| `Enter` | in the picker: start · close the summary |
 
 ### Board
 
@@ -680,6 +716,8 @@ In three groups — `lib` for what an application builds on, `device` for the ha
   building. The native installers below bundle their own Java runtime.
 
 ## Run
+To build the app once and start it like any other, `build.ps1` (Windows) or `build.sh` puts it
+into `dist/ActionDraw` — see [QUICK_SETUP.md](QUICK_SETUP.md). From source, for development:
 ```sh
 ./gradlew run        # on Windows: gradlew.bat run
 ```

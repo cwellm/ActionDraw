@@ -32,9 +32,12 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -53,6 +56,10 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
+import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -72,6 +79,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.Room
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -93,6 +101,28 @@ fun stepRoom(wells: List<PaletteWell>, from: Room, step: Int): Room {
     return open[Math.floorMod(i + step, open.size)]
 }
 
+/**
+ * Whether [point] lies on the pencil drawn from [tip], [length] long and [thickness] thick, turned
+ * by [degrees] about its tip — the hit is the pencil as it is drawn, nothing round it.
+ */
+fun liesOnPencil(point: Offset, tip: Offset, length: Float, thickness: Float, degrees: Float): Boolean {
+    val turn = Math.toRadians(-degrees.toDouble())
+    val dx = point.x - tip.x
+    val dy = point.y - tip.y
+    val along = dx * cos(turn) - dy * sin(turn)
+    val across = dx * sin(turn) + dy * cos(turn)
+    return along in 0.0..length.toDouble() && abs(across) <= thickness / 2
+}
+
+/** The pencil beside the palette: where its point lies from the bottom left corner, how long, how thick, how turned. */
+internal object PalettePencil {
+    val LEFT = 48.dp
+    val ABOVE_BOTTOM = 70.dp
+    val LENGTH = 300.dp
+    val THICKNESS = 18.dp
+    const val DEGREES = -11f
+}
+
 /** The arrow keys turn the palette: right and down go clockwise, left and up back. */
 fun paletteStep(key: Key): Int? = when (key) {
     Key.DirectionRight, Key.DirectionDown -> 1
@@ -107,6 +137,7 @@ fun paletteStep(key: Key): Int? = when (key) {
  * selected one opens it; the arrow keys and Tab turn the selection, Enter opens. Keyboard focus
  * always sits on the selected well, so Enter means the same thing as a second click.
  */
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun PaletteScreen(
     wells: List<PaletteWell>,
@@ -117,7 +148,10 @@ fun PaletteScreen(
     corner: @Composable () -> Unit = {},
     /** Where each well's centre lies in the window — for the pigment to spread from. */
     onWellPlaced: (Room, Offset) -> Unit = { _, _ -> },
+    /** The pencil picked up — a click on it, or `Q`: the quick start (F12.4). None, and it only lies there. */
+    onPencil: (() -> Unit)? = null,
 ) {
+    var pencilHovered by remember { mutableStateOf(false) }
     val byRoom = wells.associateBy { it.room }
     val requesters = remember { PALETTE_ORDER.associateWith { FocusRequester() } }
     LaunchedEffect(selected) {
@@ -138,6 +172,10 @@ fun PaletteScreen(
             }
             .grain()
             .onKeyEvent { event ->
+                if (event.type == KeyEventType.KeyDown && event.key == Key.Q && onPencil != null) {
+                    onPencil()
+                    return@onKeyEvent true
+                }
                 val step = if (event.type == KeyEventType.KeyDown) paletteStep(event.key) else null
                 if (step != null) onSelect(stepRoom(wells, selected, step))
                 step != null
@@ -150,8 +188,50 @@ fun PaletteScreen(
 
         if (maxHeight > 600.dp && maxWidth > 900.dp) {
             val materials = Design.materials
-            Canvas(Modifier.fillMaxSize()) {
-                with(materials) { drawPencil(Offset(48.dp.toPx(), size.height - 70.dp.toPx()), 300.dp.toPx(), 18.dp.toPx(), -11f, Color(0xFF44525F)) }
+            val pencil = PalettePencil
+
+            // Where the pencil lies, in this box's pixels: what it is drawn from and hit on alike.
+            fun tipIn(height: Float, density: androidx.compose.ui.unit.Density) =
+                with(density) { Offset(pencil.LEFT.toPx(), height - pencil.ABOVE_BOTTOM.toPx()) }
+            fun onIt(at: Offset, height: Float, density: androidx.compose.ui.unit.Density) =
+                with(density) { liesOnPencil(at, tipIn(height, density), pencil.LENGTH.toPx(), pencil.THICKNESS.toPx(), pencil.DEGREES) }
+            val pickable = if (onPencil == null) {
+                Modifier
+            } else {
+                Modifier
+                    .onPointerEvent(PointerEventType.Move) { event ->
+                        pencilHovered = event.changes.any { onIt(it.position, size.height.toFloat(), this) }
+                    }
+                    .onPointerEvent(PointerEventType.Exit) { pencilHovered = false }
+                    .pointerHoverIcon(if (pencilHovered) PointerIcon.Hand else PointerIcon.Default)
+                    .pointerInput(onPencil) {
+                        detectTapGestures { at -> if (onIt(at, size.height.toFloat(), this)) onPencil() }
+                    }
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = "Quick start: choose the pictures, and draw"
+                        onClick {
+                            onPencil()
+                            true
+                        }
+                    }
+                    .testTag("palette-pencil")
+            }
+            Canvas(Modifier.fillMaxSize().then(pickable)) {
+                // Picked up, it lifts a little off the table.
+                val tip = tipIn(size.height, this) - Offset(0f, if (pencilHovered) 3.dp.toPx() else 0f)
+                val length = pencil.LENGTH.toPx()
+                val thickness = pencil.THICKNESS.toPx()
+                with(materials) { drawPencil(tip, length, thickness, pencil.DEGREES, Color(0xFF44525F)) }
+            }
+            if (onPencil != null) {
+                // Short, so it stays clear of the Collage well's name under the palette.
+                Text(
+                    "pick it up: quick start",
+                    style = Design.hand,
+                    color = if (pencilHovered) Room.PRACTICE.pigment.glow else Design.colors.muted,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 96.dp, bottom = 20.dp).rotate(-4f),
+                )
             }
         }
 

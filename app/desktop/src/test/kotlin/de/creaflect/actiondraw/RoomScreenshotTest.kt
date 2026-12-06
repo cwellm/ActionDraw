@@ -26,10 +26,12 @@ import de.creaflect.actiondraw.board.NoteKind
 import de.creaflect.actiondraw.collage.Spot
 import de.creaflect.actiondraw.collage.Tool
 import de.creaflect.actiondraw.lens.LensLayout
+import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.ui.Atelier
 import de.creaflect.actiondraw.ui.Form
 import de.creaflect.actiondraw.ui.LocalDrawnOnProcessor
 import de.creaflect.actiondraw.ui.Optic
+import de.creaflect.actiondraw.ui.PalettePencil
 import de.creaflect.actiondraw.ui.ProvideAtelier
 import de.creaflect.sketch.Lead
 import de.creaflect.sketch.PageSize
@@ -67,9 +69,12 @@ class RoomScreenshotTest {
         root.deleteRecursively()
     }
 
-    /** The rooms as `main` puts them together — the same [Rooms] — on folders of their own. */
-    private inner class World {
-        val rooms = Rooms(FileLib(File(root, "config").apply { mkdirs() }))
+    /**
+     * The rooms as `main` puts them together — the same [Rooms] — on folders of their own; of a
+     * person asked where their things live long ago, unless [asked] is false: a first start.
+     */
+    private inner class World(asked: Boolean = true) {
+        val rooms = Rooms(FileLib(File(root, "config").apply { mkdirs() }).also { if (asked) it.preferences.setLibraryAsked() })
         val app = rooms.app
         val practice = rooms.practice
         val boards = rooms.boards
@@ -77,9 +82,9 @@ class RoomScreenshotTest {
         val sketch = rooms.sketch
 
         init {
-            concepts.setConceptsHomeDir(File(root, "concepts"))
+            concepts.setConceptsHomeDir(File(root, "concepts").apply { mkdirs() })
             boards.setBoardsHomeDir(File(root, "boards").apply { mkdirs() })
-            sketch.setSketchesHomeDir(File(root, "sketches"))
+            sketch.setSketchesHomeDir(File(root, "sketches").apply { mkdirs() })
         }
 
         // A test draws every frame on the processor, as a window drawn in software does.
@@ -135,6 +140,15 @@ class RoomScreenshotTest {
     private fun window(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 1120, height = 770) { block() }
 
     @Test
+    fun whereYourThingsAreOnTheFirstStart() = window {
+        val world = World(asked = false)
+        world.show(this)
+        mainClock.advanceTimeBy(1000)
+        onNodeWithTag("library-choose").assertExists("the page opens by itself, asking")
+        shoot("00-where-your-things-are", null)
+    }
+
+    @Test
     fun thePalette() = window {
         val world = World()
         world.show(this)
@@ -143,6 +157,32 @@ class RoomScreenshotTest {
         world.app.selectRoom(Room.BOARDS)
         mainClock.advanceTimeBy(1000)
         shoot("02-palette-boards", null)
+    }
+
+    @Test
+    fun theQuickStartFromThePencil() = window {
+        val world = World()
+        val hands = File(root, "Hands")
+        val poses = File(root, "Poses")
+        repeat(3) { picture(File(hands, "hand$it.png"), tint = 0xE8DCC8 - it * 0x0A0A0A) }
+        repeat(2) { picture(File(poses, "pose$it.png"), tint = 0xD8E0E8) }
+        world.practice.addFolder(hands)
+        world.practice.addFolder(poses)
+        world.show(this)
+        mainClock.advanceTimeBy(1000)
+        // The pencil's middle, as it lies beside the palette.
+        val a = Math.toRadians(PalettePencil.DEGREES.toDouble())
+        val tip = Offset(PalettePencil.LEFT.value * density.density, 770f - PalettePencil.ABOVE_BOTTOM.value * density.density)
+        val middle = tip + Offset(150f * density.density * kotlin.math.cos(a).toFloat(), 150f * density.density * kotlin.math.sin(a).toFloat())
+        onNodeWithTag("palette-pencil").performMouseInput { click(middle) }
+        // In small steps: one long jump of the test clock runs the bloom's delays before the frame that starts it.
+        repeat(25) { mainClock.advanceTimeBy(100) }
+        assertEquals(Screen.Practice, world.app.screen, "the pencil picked up: into the Practice room")
+        assertEquals(PracticePage.Picker, world.practice.page, "straight to its pictures")
+        world.practice.chooseOnly(File(hands, "hand1.png"))
+        world.practice.toggleChosen(File(poses, "pose0.png"))
+        mainClock.advanceTimeBy(500)
+        shoot("03a-quick-start", Room.PRACTICE)
     }
 
     @Test

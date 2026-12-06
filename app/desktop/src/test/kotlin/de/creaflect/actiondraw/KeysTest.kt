@@ -5,6 +5,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.window.WindowState
+import de.creaflect.actiondraw.practice.PracticePage
 import java.awt.image.BufferedImage
 import java.io.File
 import java.nio.file.Files
@@ -58,5 +59,22 @@ class KeysTest {
         handleKey(pressed(Key.RightBracket, altGr = false), rooms, window)
         handleKey(typed(']', altGr = false), rooms, window)
         assertEquals(listOf(b.id, a.id), collage.collage.pieces.map { it.id })
+    }
+
+    @Test
+    fun inThePickerEnterStartsAndEscGoesToTheExercises() {
+        val rooms = Rooms(FileLib(File(root, "config")))
+        val practice = rooms.practice
+        practice.addFolder(File(root, "pictures").apply { mkdirs(); File(this, "a.png").createNewFile() })
+        rooms.app.showPractice()
+        val window = WindowState()
+
+        practice.quickStart()
+        assertTrue(handleKey(pressed(Key.Escape, altGr = false), rooms, window))
+        assertEquals(PracticePage.Menu, practice.page, "Esc: to the exercises")
+
+        practice.quickStart()
+        assertTrue(handleKey(pressed(Key.Enter, altGr = false), rooms, window))
+        assertEquals(PracticePage.Session, practice.page, "Enter: started with what is chosen")
     }
 }

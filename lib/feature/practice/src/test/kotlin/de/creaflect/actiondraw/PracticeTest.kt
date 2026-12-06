@@ -212,12 +212,16 @@ class PracticeTest {
             assertTrue(state.currentImage in onBoard, "drawing from the board: ${state.currentImage}")
             assertEquals(2, state.totalCount, "the session holds the concept's picture too, not just the folder's")
 
-            assertNull(PracticeState(FileLib(config)).practiceBoard, "with no boards to draw from, the folder")
+            assertNull(PracticeState(FileLib(config)).practiceBoard, "with no boards to draw from, no board")
             val next = PracticeState(FileLib(config), boards = boards)
             assertEquals(BoardRef("Buch", boardDir), next.practiceBoard, "remembered for the next start")
             next.selectFolder(pictures)
             assertNull(next.practiceBoard, "a folder chosen is a folder again")
-            assertNull(FileLib(config).preferences.practiceBoard())
+            assertEquals(
+                listOf(DrawingSource(pictures, on = true), DrawingSource(boardDir, board = true, on = false)),
+                FileLib(config).preferences.drawingSources(),
+                "the board kept, switched off",
+            )
         } finally {
             boardDir.deleteRecursively()
             elsewhere.deleteRecursively()
@@ -235,6 +239,9 @@ class PracticeTest {
             rule.onNodeWithTag("drawing-from").performClick()
             rule.waitForIdle()
             rule.onNodeWithTag("source-board-Buch").performClick()
+            rule.waitForIdle()
+            assertEquals(listOf(pictures.name, "Buch"), state.sources.filter { it.on }.map(state::nameOf), "the board added beside the folder")
+            rule.onNodeWithTag("source-${pictures.name}").performClick() // the folder switched off
             rule.waitForIdle()
             assertEquals(BoardRef("Buch", boardDir), state.practiceBoard)
             rule.onNodeWithTag("drawing-from").assertTextContains("Buch", substring = true)
@@ -272,7 +279,7 @@ class PracticeTest {
             rule.setContent { ProvideAtelier { PracticeScreen(state) } }
             rule.waitForIdle()
             rule.onNodeWithTag("source-folder").assertDoesNotExist()
-            rule.onNode(androidx.compose.ui.test.hasText("folder ▾")).performClick()
+            rule.onNodeWithTag("drawing-from").performClick()
             rule.waitForIdle()
             rule.onNodeWithTag("source-folder").performClick()
             rule.waitForIdle()

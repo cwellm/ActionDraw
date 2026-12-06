@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntSize
 import de.creaflect.actiondraw.Diagnostics
+import de.creaflect.actiondraw.Home
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.board.BoardRef
@@ -16,6 +17,7 @@ import de.creaflect.actiondraw.handoff.Handed
 import de.creaflect.actiondraw.handoff.Handoff
 import de.creaflect.actiondraw.handoff.Receiver
 import de.creaflect.actiondraw.handoff.Route
+import de.creaflect.actiondraw.moveHome
 import de.creaflect.actiondraw.platform.FileDialogs
 import de.creaflect.actiondraw.safeFileName
 import de.creaflect.actiondraw.sketch.input.PenSample
@@ -238,7 +240,9 @@ class SketchState(
 
     fun sketchesHome(): File = lib.preferences.sketchesHome()
 
-    fun setSketchesHomeDir(dir: File) = lib.preferences.setSketchesHome(dir)
+    fun setSketchesHomeDir(dir: File) {
+        lib.moveHome(Home.SKETCHES, dir)
+    }
 
     /** Sketches saved or opened lately, anywhere, and those in the sketches home; newest first. */
     fun recentSketches(): List<File> = lib.sketches.recent()

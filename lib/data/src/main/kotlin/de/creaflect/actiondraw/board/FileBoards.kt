@@ -116,6 +116,8 @@ internal class FileBoards(
         if (registry.entryFor(dir) == null) adopt(dir)
     }
 
+    override fun followHome(from: File, to: File) = registry.follow(from, to)
+
     /** The name a board goes by in a list: its own, else its folder's. */
     private fun nameOf(dir: File): String = peek(dir)?.name?.takeIf { it.isNotBlank() } ?: dir.name
 

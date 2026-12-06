@@ -11,6 +11,9 @@ interface Preferences {
     /** The folder Practice drew from last time, or null if unknown or no longer a folder. */
     fun lastFolder(): File?
 
+    /** The folder Practice drew from last time as it is kept — there or not, a drive not connected. */
+    fun lastFolderKept(): File?
+
     fun setLastFolder(folder: File)
 
     /** Reduced motion as chosen in ActionDraw; null until chosen, when the system's preference counts. */
@@ -22,6 +25,20 @@ interface Preferences {
     fun practiceBoard(): File?
 
     fun setPracticeBoard(dir: File?)
+
+    /**
+     * The folders and boards the Practice room draws from, and which are on (F12.4) — as kept,
+     * there or not; null until they were first kept, when the [lastFolder] and [practiceBoard] of
+     * before are what it drew from.
+     */
+    fun drawingSources(): List<DrawingSource>?
+
+    fun setDrawingSources(sources: List<DrawingSource>)
+
+    /** The timing and the lens the last session in the Practice room started with; null before the first. */
+    fun practiceSetup(): SessionSetup?
+
+    fun setPracticeSetup(setup: SessionSetup)
 
     /** Whether a tilted pen shades with the side of the lead; on unless it was turned off. */
     fun tiltShading(): Boolean
@@ -85,6 +102,39 @@ interface Preferences {
     fun glass(): GlassSetting?
 
     fun setGlass(setting: GlassSetting)
+
+    // ---- Where the person's things are (F12.3) ----
+
+    /** [home]'s folder: as chosen, or the default beside the user's own folders. Need not exist. */
+    fun home(home: Home): File = when (home) {
+        Home.BOARDS -> boardsHome()
+        Home.CONCEPTS -> conceptsHome()
+        Home.SKETCHES -> sketchesHome()
+        Home.COLLAGES -> collagesHome()
+    }
+
+    fun setHome(home: Home, dir: File) = when (home) {
+        Home.BOARDS -> setBoardsHome(dir)
+        Home.CONCEPTS -> setConceptsHome(dir)
+        Home.SKETCHES -> setSketchesHome(dir)
+        Home.COLLAGES -> setCollagesHome(dir)
+    }
+
+    /** Whether [home] was chosen, rather than left at its default — a chosen one not found is missing, a default one is merely not made yet. */
+    fun homeChosen(home: Home): Boolean
+
+    /** Whether the person has been asked, once, where their things should live. */
+    fun libraryAsked(): Boolean
+
+    fun setLibraryAsked()
+
+    /**
+     * The person's folders moved from [from] to [to] — found again elsewhere, a drive with a new
+     * letter: what is remembered inside [from] and gone there — recent boards, sketches and
+     * collages, the folder and the board Practice draws from — is remembered inside [to] where it
+     * is found there.
+     */
+    fun followHome(from: File, to: File)
 }
 
 /**

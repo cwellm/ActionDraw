@@ -61,6 +61,8 @@ internal class FileConcepts(
         registry.register(concept.id, concept.name, concept.kind, dir)
     }
 
+    override fun followHome(from: File, to: File) = registry.follow(from, to)
+
     override fun available(): List<ConceptEntry> {
         registry.prune()
         val known = registry.entries().filter { isConcept(it.dir) }.toMutableList()
