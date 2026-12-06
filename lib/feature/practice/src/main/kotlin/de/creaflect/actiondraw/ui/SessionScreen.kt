@@ -562,7 +562,7 @@ private fun MemoryVeil() {
 private fun poseNote(state: PracticeState): String? = when {
     state.comparing -> "Compare — Next ▶ when you are done"
     state.referenceHidden -> "Drawing from memory — H peeks"
-    state.isMemoryPose -> "Study — hides in ${state.studyRemainingSeconds}s"
+    state.isMemoryPose && state.studyRemainingSeconds > 0 -> "Study — hides in ${state.studyRemainingSeconds}s"
     state.referenceFlipped -> "Reference covered — H shows it"
     else -> null
 }

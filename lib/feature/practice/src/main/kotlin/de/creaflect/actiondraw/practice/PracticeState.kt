@@ -5,10 +5,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.creaflect.actiondraw.DrawingSource
 import de.creaflect.actiondraw.Lib
+import de.creaflect.actiondraw.PhaseNow
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionSetup
+import de.creaflect.actiondraw.Showing
+import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.board.BoardRef
 import de.creaflect.actiondraw.board.BoardSource
 import de.creaflect.actiondraw.handoff.Handed
@@ -162,30 +165,72 @@ class PracticeState(
     val overtimeSeconds: Int
         get() = (elapsedSeconds - currentIntervalSeconds).coerceAtLeast(0)
 
-    // ---- Memory drawing ----
+    // ---- Poses in phases ----
     //
-    // A memory pose runs in three beats: you study the reference, it goes away while you draw,
-    // and at the end it comes back so you can see what you missed. Nothing here is stored — the
-    // beat follows from the pose's own clock.
+    // A pose can run in phases, each showing the picture, nothing, or the picture through a lens
+    // (`RampStep.phases`). Memory drawing is one: you study the reference, it goes away while you
+    // draw, and at the end it comes back so you can see what you missed. Nothing here is stored —
+    // the phase follows from the pose's own clock.
 
-    /** How long the reference stays up on this pose, or null on an ordinary one. */
+    /** The phase of the pose on screen and how long it has left; null for a pose of one piece, or its time up. */
+    val currentPhase: PhaseNow? get() = currentStep?.phaseAt(elapsedSeconds)
+
+    /** How long the reference stays up on this pose before it first goes away, or null when it never does. */
     val currentStudySeconds: Int? get() = currentStep?.studySeconds
 
-    val isMemoryPose: Boolean get() = currentStudySeconds != null
+    val isMemoryPose: Boolean get() = currentStep?.fromMemory == true
 
-    /** Counts down to the moment the reference vanishes, so it is never a jump scare. */
+    /** Counts down to the moment the reference next goes away, so it is never a jump scare; 0 while it is away, or once it never will be again. */
     val studyRemainingSeconds: Int
-        get() = ((currentStudySeconds ?: 0) - elapsedSeconds).coerceAtLeast(0)
+        get() {
+            var start = 0
+            currentStep?.phases?.forEach { phase ->
+                if (phase.showing == Showing.Away && start >= elapsedSeconds) return start - elapsedSeconds
+                start += phase.seconds
+            }
+            return 0
+        }
 
     /** The drawing time is up and the reference is back: the beat for comparing what you made. */
     val comparing: Boolean get() = isMemoryPose && elapsedSeconds >= currentIntervalSeconds
 
-    /** What the pose itself would do — hide the reference for the drawing beat. */
-    private val hiddenByPose: Boolean
-        get() {
-            val study = currentStudySeconds ?: return false
-            return elapsedSeconds >= study && elapsedSeconds < currentIntervalSeconds
+    /** What the pose itself would do — hide the reference while a phase shows nothing. */
+    private val hiddenByPose: Boolean get() = currentPhase?.phase?.showing == Showing.Away
+
+    /** The session's own lens while a phase shows the picture through another; null while none does. */
+    private var ownLens: ViewMode? = null
+
+    /** The phase the lens was last set for: a lens picked within a phase stays until the next one. */
+    private var lensPhase = NEW_POSE
+
+    /** A pose begins — the first, the next, again from the top: its phases set the lens afresh. */
+    private fun newPose() {
+        lensPhase = NEW_POSE
+        followPhase()
+    }
+
+    /**
+     * A phase that shows the picture through a lens puts that lens on as it begins; any other
+     * phase — or none — gives the session its own lens back.
+     */
+    private fun followPhase() {
+        val now = currentPhase
+        val at = now?.index ?: NO_PHASE
+        if (at == lensPhase) return
+        lensPhase = at
+        val wanted = (now?.phase?.showing as? Showing.Through)?.lens
+        if (wanted == null) {
+            ownLensBack()
+        } else {
+            if (ownLens == null) ownLens = lens.viewMode
+            lens.viewMode = wanted
         }
+    }
+
+    private fun ownLensBack() {
+        ownLens?.let { lens.viewMode = it }
+        ownLens = null
+    }
 
     /**
      * `H` flips whatever the pose would show: a peek while drawing from memory, and cover on an
@@ -527,7 +572,7 @@ class PracticeState(
 
     /** The current settings, so a board can remember exactly what is on screen. */
     fun currentSetup(): SessionSetup =
-        SessionSetup(rampPlan, intervalSeconds, autoAdvance, lens.viewMode, lens.gridMode, lens.temperature)
+        SessionSetup(rampPlan, intervalSeconds, autoAdvance, ownLens ?: lens.viewMode, lens.gridMode, lens.temperature)
 
     /** Files of this session's pool that are flagged for redo — what the summary offers to pin. */
     val sessionFlaggedFiles: List<File>
@@ -555,6 +600,7 @@ class PracticeState(
         sessionPoses = if (pool.isEmpty()) 0 else 1
         sessionSeconds = 0
         redoTick++
+        newPose()
     }
 
     /** pool = redo-flagged first, then unseen — each group shuffled. If nothing is left, reshuffle. */
@@ -591,6 +637,7 @@ class PracticeState(
     fun clockFromTheTop() {
         elapsedSeconds = 0
         clockStarts += 1
+        newPose()
     }
 
     fun togglePause() {
@@ -602,6 +649,7 @@ class PracticeState(
 
     private fun endSession(completed: Boolean) {
         markCurrentSeen()
+        leavePhases()
         lastSessionPoses = sessionPoses
         lastSessionSeconds = sessionSeconds
         lastSessionCompleted = completed
@@ -625,6 +673,7 @@ class PracticeState(
     /** The session window was closed (X): abort the drawing and return to the board. */
     fun abortBoardSession() {
         if (windowPage == PracticePage.Session) markCurrentSeen()
+        leavePhases()
         restorePractice()
         windowPage = null
     }
@@ -712,6 +761,7 @@ class PracticeState(
         elapsedSeconds = 0
         isPaused = false
         referenceFlipped = false
+        newPose()
     }
 
     fun previous() {
@@ -720,6 +770,13 @@ class PracticeState(
         elapsedSeconds = 0
         isPaused = false
         referenceFlipped = false
+        newPose()
+    }
+
+    /** The session is over: whatever lens a phase put on, the session's own is back. */
+    private fun leavePhases() {
+        ownLensBack()
+        lensPhase = NEW_POSE
     }
 
     /** Called once per second by the session timer (only while running). */
@@ -731,8 +788,15 @@ class PracticeState(
         if (autoAdvance && !isMemoryPose && elapsedSeconds >= currentIntervalSeconds) {
             next()
         }
+        followPhase()
     }
 }
+
+/** [PracticeState]'s lens has not been set for any phase of the pose yet. */
+private const val NEW_POSE = -2
+
+/** The pose is past its phases, or has none. */
+private const val NO_PHASE = -1
 
 /**
  * The pictures of one source that is on, as the picker shows them: under the source's [name];

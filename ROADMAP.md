@@ -978,10 +978,19 @@ one*, *How the rooms hand things over*) and the design canvas.
   ordinary poses
 - Variants: a picture and its mirror (asymmetry jumps out), a picture and its notan
 
-### ⬜ F10.3 Staged studies — shaped from F+.4
+### 🔄 F10.3 Staged studies — shaped from F+.4
 - The lens changes during the pose — notan for the masses, edge for the contour, then the full
   picture — each stage a share of the pose
-- On the ramp-phase seam memory drawing opened (`studySeconds` becomes a list of phases)
+- ✅ Poses in phases (2026-12-06, `dev/feature-buildin`), the seam memory drawing opened: a ramp
+  step's `studySeconds` became a list of `PosePhase`s filling the pose, each showing the picture,
+  nothing (`Showing.Away`) or the picture through a lens (`Showing.Through`). Memory drawing is
+  two of them (`RampStep.memory`) and behaves as before; plans are stored by name, so no stored
+  file changes. In a session a phase's lens goes on as the phase begins and the session's own
+  comes back after — a lens picked within a phase stays until the next, a new pose starts its
+  phases afresh, and what a board remembers is the session's own lens, never a phase's. Tests:
+  `SessionPlanTest` (+3), `PosePhasesTest` (5), the memory tests carried over; 13 guards broken
+  on purpose and seen red after a no-op control. The flicker's second picture is a kind of phase
+  still to come (F10.2)
 - The ensō shows the stages as gaps in its circle
 
 ### ⬜ F10.4 Compare — your drawings come back in, shaped from F+.3

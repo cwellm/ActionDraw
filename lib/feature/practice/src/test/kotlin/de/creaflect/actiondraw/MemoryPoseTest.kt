@@ -36,7 +36,7 @@ class MemoryPoseTest {
 
     private val mixed = SessionPlan(
         "Mixed",
-        listOf(RampStep(10, 2, studySeconds = 4), RampStep(6, 1)),
+        listOf(RampStep.memory(10, 2, study = 4), RampStep(6, 1)),
     )
 
     private fun PracticeState.runFor(seconds: Int) = repeat(seconds) { tick() }
@@ -167,8 +167,8 @@ class MemoryPoseTest {
 
     @Test
     fun aStepMustLeaveSomethingToDrawIn() {
-        assertFailsWith<IllegalArgumentException> { RampStep(30, 1, studySeconds = 30) }
-        assertFailsWith<IllegalArgumentException> { RampStep(30, 1, studySeconds = 45) }
+        assertFailsWith<IllegalArgumentException> { RampStep.memory(30, 1, study = 30) }
+        assertFailsWith<IllegalArgumentException> { RampStep.memory(30, 1, study = 45) }
     }
 
     @Test
