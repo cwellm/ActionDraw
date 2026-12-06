@@ -158,4 +158,19 @@ class LibraryStateTest {
         assertEquals(before, rooms.library.tick)
         assertFalse(rooms.lib.preferences.homeChosen(Home.SKETCHES))
     }
+
+    @Test
+    fun aDrawingFolderNotFoundIsLookedForAndTakesItsOwnPlace() {
+        val rooms = rooms()
+        val gone = File(root, "Old pictures")
+        rooms.practice.addFolder(File(root, "Hands").apply { mkdirs() })
+        rooms.practice.addFolder(gone)
+        val missing = rooms.library.places().single { it.dir?.absolutePath == gone.absolutePath }
+        assertEquals(Whereabouts.MISSING, missing.where)
+        assertEquals(listOf("DRAWING-0", "DRAWING-1"), rooms.library.places().filter { it.home == null }.map { it.tag }, "a row each")
+
+        dialogs.next = File(root, "New pictures").apply { mkdirs() }
+        rooms.library.change(missing)
+        assertEquals(listOf("Hands", "New pictures"), rooms.practice.sources.map { it.dir.name }, "in its own place, not beside it")
+    }
 }

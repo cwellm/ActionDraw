@@ -147,7 +147,7 @@ internal fun ColumnScope.LibrarySheet(library: LibraryState, onClose: () -> Unit
 /** One place: its name, its folder, Open and Change… — Look for it… where it is not found. */
 @Composable
 private fun PlaceRow(library: LibraryState, place: Place) {
-    val tag = place.home?.name ?: "DRAWING"
+    val tag = place.tag
     Column(Modifier.fillMaxWidth().testTag("library-row-$tag")) {
         Text(place.name, style = MaterialTheme.typography.caption)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -248,6 +248,7 @@ object Hotkeys {
     val PALETTE: List<Pair<String, String>> = listOf(
         "← → ↑ ↓ · Tab" to "turn the palette to the next room",
         "Enter · click the chosen well" to "open the room",
+        "Q · click the pencil" to "the quick start: the pictures, the timing beside them, Start",
         "Esc (in any room)" to "back up, and from a room's top back to the palette",
     )
     const val PALETTE_TITLE = "The palette"

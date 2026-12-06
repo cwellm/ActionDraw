@@ -16,6 +16,7 @@ object SessionHotkeys {
         "A" to "toggle auto-advance",
         "F" to "toggle fullscreen",
         "Esc" to "lift the glass · put it away · leave fullscreen · stop the session",
+        "Enter · Esc (the picker)" to "start with the pictures chosen · to the exercises",
     )
 }
 

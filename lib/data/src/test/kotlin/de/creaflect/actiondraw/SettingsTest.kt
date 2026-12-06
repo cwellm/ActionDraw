@@ -7,6 +7,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -95,5 +96,28 @@ class SettingsTest {
         assertFalse(settings().libraryAsked())
         settings().setLibraryAsked()
         assertTrue(settings().libraryAsked())
+    }
+
+    @Test
+    fun theDrawingSourcesAreKeptAndFollowAMovedFolder() {
+        val settings = settings()
+        assertNull(settings.drawingSources(), "never kept: what was drawn from before counts")
+        val from = File(home, "D")
+        val to = File(home, "E")
+        val folder = DrawingSource(File(from, "Pictures/Hands").absoluteFile, on = false)
+        val board = DrawingSource(File(home, "Boards/Wings").absoluteFile, board = true)
+        settings.setDrawingSources(listOf(folder, board))
+        assertEquals(listOf(folder, board), settings().drawingSources(), "which, of what kind, on or off")
+
+        File(to, "Pictures/Hands").mkdirs()
+        settings.followHome(from, to)
+        assertEquals(
+            listOf(DrawingSource(File(to, "Pictures/Hands").absoluteFile, on = false), board),
+            settings().drawingSources(),
+            "found where it moved, and still off",
+        )
+
+        settings.setDrawingSources(emptyList())
+        assertEquals(emptyList(), settings().drawingSources(), "none kept is none, not never kept")
     }
 }

@@ -78,7 +78,8 @@ fun SummaryScreen(state: PracticeState, thumbs: Pictures? = null) {
                 color = Design.colors.text,
             )
             Text(
-                "${state.unseenCount} of ${state.totalCount} pictures still unseen in this folder",
+                "${state.unseenCount} of ${state.selectedCount} pictures still unseen in " +
+                    if (state.sessionFromBoard) "this choice" else state.drawingFrom,
                 fontSize = 13.sp,
                 color = Design.colors.muted,
                 textAlign = TextAlign.Center,

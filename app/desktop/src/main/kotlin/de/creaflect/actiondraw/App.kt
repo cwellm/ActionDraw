@@ -97,6 +97,13 @@ fun App(
                                 onOpen = { room -> if (bloom == null) bloom = Bloom(room, wellCentres[room] ?: Offset.Unspecified, opening = true) },
                                 corner = { MenuExtras(state, boardState, rooms.library) },
                                 onWellPlaced = { room, centre -> wellCentres[room] = centre },
+                                // The pencil: straight into the Practice room's picker, under its pigment.
+                                onPencil = {
+                                    if (bloom == null) {
+                                        practice.quickStart()
+                                        bloom = Bloom(Room.PRACTICE, wellCentres[Room.PRACTICE] ?: Offset.Unspecified, opening = true)
+                                    }
+                                },
                             )
                         }
                         Screen.Practice -> PracticeRoom(practice, thumbs, isFullscreen, onToggleFullscreen, onHome = state::showPalette)

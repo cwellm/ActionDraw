@@ -111,7 +111,7 @@ class MenuExtrasTest {
 
         rule.onNodeWithTag("menu-library").performClick()
         rule.waitForIdle()
-        rule.onNodeWithTag("library-row-DRAWING", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNodeWithTag("library-row-DRAWING-0", useUnmergedTree = true).assertIsDisplayed()
         rule.onNodeWithTag("library-keep").assertDoesNotExist() // asked already: no question
         rule.onNodeWithTag("library-done").performClick()
         rule.waitForIdle()

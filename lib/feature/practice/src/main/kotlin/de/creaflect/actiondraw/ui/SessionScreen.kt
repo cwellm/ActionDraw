@@ -254,9 +254,12 @@ private fun TopRow(state: PracticeState, onToggleFullscreen: () -> Unit) {
 private fun Modifier.overPicture(): Modifier =
     clip(RoundedCornerShape(5.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 6.dp, vertical = 2.dp)
 
-/** The plan running and where its pictures come from: "Classic gesture · Drachenbuch". */
+/** The plan running and where its pictures come from: "Classic gesture · Drachenbuch", "2:00 each · Hands + Poses". */
 internal fun sessionCaption(state: PracticeState): String =
-    listOfNotNull(state.rampPlan?.name ?: (formatTime(state.intervalSeconds) + " each"), state.folder?.name).joinToString(" · ")
+    listOfNotNull(
+        state.rampPlan?.name ?: (formatTime(state.intervalSeconds) + " each"),
+        if (state.sessionFromBoard) state.folder?.name else state.drawingFrom,
+    ).joinToString(" · ")
 
 /** A switch said in words, its key beside it: lit when on. */
 @Composable

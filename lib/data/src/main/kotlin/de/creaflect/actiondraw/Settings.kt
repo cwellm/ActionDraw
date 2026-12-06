@@ -37,6 +37,55 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
         write(props)
     }
 
+    override fun drawingSources(): List<DrawingSource>? = runCatching {
+        val props = read()
+        val count = props.getProperty(KEY_DRAWING_SOURCES)?.toIntOrNull() ?: return null
+        (0 until count).mapNotNull { i ->
+            val path = props.getProperty("$KEY_DRAWING_SOURCE.$i")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            DrawingSource(
+                File(path),
+                board = props.getProperty("$KEY_DRAWING_SOURCE.$i.board")?.toBooleanStrictOrNull() ?: false,
+                on = props.getProperty("$KEY_DRAWING_SOURCE.$i.on")?.toBooleanStrictOrNull() ?: true,
+            )
+        }
+    }.getOrNull()
+
+    override fun setDrawingSources(sources: List<DrawingSource>) {
+        val props = read()
+        props.stringPropertyNames().filter { it.startsWith("$KEY_DRAWING_SOURCE.") }.forEach(props::remove)
+        props.setProperty(KEY_DRAWING_SOURCES, sources.size.toString())
+        sources.forEachIndexed { i, source ->
+            props.setProperty("$KEY_DRAWING_SOURCE.$i", source.dir.absolutePath)
+            props.setProperty("$KEY_DRAWING_SOURCE.$i.board", source.board.toString())
+            props.setProperty("$KEY_DRAWING_SOURCE.$i.on", source.on.toString())
+        }
+        write(props)
+    }
+
+    override fun practiceSetup(): SessionSetup? = runCatching {
+        val props = read()
+        val interval = props.getProperty(KEY_SETUP_INTERVAL)?.toIntOrNull() ?: return null
+        SessionSetup(
+            plan = props.getProperty(KEY_SETUP_PLAN)?.let { name -> SessionPlans.ALL.firstOrNull { it.name == name } },
+            intervalSeconds = interval,
+            autoAdvance = props.getProperty(KEY_SETUP_AUTO_ADVANCE)?.toBooleanStrictOrNull() ?: true,
+            viewMode = props.getProperty(KEY_SETUP_VIEW)?.let { name -> ViewMode.entries.firstOrNull { it.name == name } } ?: ViewMode.NONE,
+            gridMode = props.getProperty(KEY_SETUP_GRID)?.let { name -> GridMode.entries.firstOrNull { it.name == name } } ?: GridMode.OFF,
+            temperature = props.getProperty(KEY_SETUP_TEMPERATURE)?.toFloatOrNull() ?: 0f,
+        )
+    }.getOrNull()
+
+    override fun setPracticeSetup(setup: SessionSetup) {
+        val props = read()
+        setup.plan?.let { props.setProperty(KEY_SETUP_PLAN, it.name) } ?: props.remove(KEY_SETUP_PLAN)
+        props.setProperty(KEY_SETUP_INTERVAL, setup.intervalSeconds.toString())
+        props.setProperty(KEY_SETUP_AUTO_ADVANCE, setup.autoAdvance.toString())
+        props.setProperty(KEY_SETUP_VIEW, setup.viewMode.name)
+        props.setProperty(KEY_SETUP_GRID, setup.gridMode.name)
+        props.setProperty(KEY_SETUP_TEMPERATURE, setup.temperature.toString())
+        write(props)
+    }
+
     override fun tiltShading(): Boolean = runCatching { read().getProperty(KEY_TILT_SHADING)?.toBooleanStrictOrNull() }.getOrNull() ?: true
 
     override fun setTiltShading(on: Boolean) = set(KEY_TILT_SHADING, on.toString())
@@ -137,8 +186,9 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
 
     override fun followHome(from: File, to: File) {
         val props = read()
+        // A place, not what is said of it: `recentBoard.3`, `drawingSource.0` — not `drawingSource.0.on`.
         val followed = props.stringPropertyNames()
-            .filter { key -> FOLLOWED.any { key == it || key.startsWith("$it.") } }
+            .filter { key -> FOLLOWED.any { key == it || (key.startsWith("$it.") && key.substringAfter("$it.").all(Char::isDigit)) } }
             .mapNotNull { key ->
                 val kept = props.getProperty(key)?.takeIf { it.isNotBlank() }?.let(::File) ?: return@mapNotNull null
                 followed(kept, from, to)?.let { key to it }
@@ -206,8 +256,17 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
         private const val KEY_GLASS_RADIUS = "glassRadius"
         private const val KEY_GLASS_BEND = "glassBend"
         private const val KEY_LIBRARY_ASKED = "libraryAsked"
+        private const val KEY_DRAWING_SOURCES = "drawingSources"
+        private const val KEY_DRAWING_SOURCE = "drawingSource"
+        private const val KEY_SETUP_PLAN = "practicePlan"
+        private const val KEY_SETUP_INTERVAL = "practiceInterval"
+        private const val KEY_SETUP_AUTO_ADVANCE = "practiceAutoAdvance"
+        private const val KEY_SETUP_VIEW = "practiceView"
+        private const val KEY_SETUP_GRID = "practiceGrid"
+        private const val KEY_SETUP_TEMPERATURE = "practiceTemperature"
 
         /** What a moved home takes along: the remembered places that may lie inside it. */
-        private val FOLLOWED = listOf(KEY_LAST_FOLDER, KEY_PRACTICE_BOARD, KEY_RECENT_BOARD, KEY_RECENT_SKETCH, KEY_RECENT_COLLAGE)
+        private val FOLLOWED =
+            listOf(KEY_LAST_FOLDER, KEY_PRACTICE_BOARD, KEY_RECENT_BOARD, KEY_RECENT_SKETCH, KEY_RECENT_COLLAGE, KEY_DRAWING_SOURCE)
     }
 }

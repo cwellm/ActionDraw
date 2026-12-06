@@ -29,6 +29,9 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
 - `Esc` climbs out of any room, and from the top of a room it lands back on the palette; so does
   the small palette button at the start of every room's header.
 - **Your things**, **Settings** and **Hotkeys** sit in the palette's top right corner.
+- **The pencil** beside the palette is the **quick start**: pick it up — a click on it, or `Q` —
+  and the Practice room opens straight on its pictures, the timing beside them (see *Quick start*
+  below).
 - A room opens as its colour spreads from the well like watercolour, and drains back into it on
   the way home. While you draw, Live Sketch's header, tray and paper and a session's controls step back — in a
   pose the picture grows into the controls' room — and bring the pointer to them and they return. **Settings → Reduce motion** keeps all of this to short
@@ -65,12 +68,15 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   glass slides, each showing the picture through itself, and the knobs — Light, Blur, Mirror,
   Flip, Invert, Shards, Grid, Glass. What a lens or a knob can be set to opens right above it;
   a click on the chosen slide again, or ×, puts it away.
-- **Drawing from** is one menu: a folder, or any **board** — its own pictures and its concepts',
-  seen and redo kept in the board's folder. Any exercise can **start with a lens**; choosing one
-  makes it a lens study.
-- Pick a folder; images are shown in **random order**. The folder is **remembered across
-  restarts** (`~/.actiondraw/settings.properties`); one that cannot be found is not forgotten —
-  the palette says so, and *Where your things are* looks for it.
+- **Drawing from** is one menu of every **folder** and **board** the room draws from, any number
+  of them together: a click switches one on or off, × takes it off the list (nothing in it is
+  touched), *Add a folder…* and the boards add more. A board brings its own pictures and its
+  concepts'; seen and redo stay with each source's own folder. Any exercise can **start with a
+  lens**; choosing one makes it a lens study.
+- Images are shown in **random order**. The folders and boards — and which are on — are
+  **remembered across restarts** (`~/.actiondraw/settings.properties`), and so are the timing and
+  the lens of the last session; one that cannot be found is not forgotten — the palette says so,
+  and *Where your things are* looks for it.
 - **Fixed time per image**: 30 s to 10 min in 30 s steps, then up to 60 min in coarser steps.
   Adjust it **while paused** mid-session — the elapsed time is left untouched.
 - **Gesture ramps**: predefined life-drawing structures that advance from short poses to longer
@@ -132,9 +138,15 @@ it — or right-click, or `Esc` — and you are back to the whole. The lenses, t
 knobs work through the glass as on the picture; a new pose starts whole. Drawing what a bulge or
 a pinch shows, rather than what you know is there, is the exercise.
 
-### Choosing & remembering pictures
-- **Picture picker** (Practice → "Choose pictures…"): a thumbnail grid to include/exclude images,
-  with All/None; sessions draw only from the selection.
+### Quick start: choosing the pictures
+- **The picker** — the palette's pencil, `Q` there, or Practice → *Choose pictures…* — shows the
+  pictures of every folder and board that is on, flat, under each one's name, read as they are
+  each time it opens: pictures added since are there, those taken away are gone. Beside them the
+  timing and the lens as last set, and **Start** (`Enter`); `Esc` goes to the exercises.
+- **A click** chooses that picture alone — a single picture is a whole session; **Ctrl+click** adds
+  or takes away, **Shift+click** a run, a **double-click** draws it at once. *All*, *None*, and
+  *all* / *none* over each source. The choice is not kept for next time: the folders are, and the
+  pictures are chosen anew. A picture in two sources is drawn once.
 - **Remembers what you've drawn**: shown images are recorded per folder in
   `.actiondraw_seen.txt` and skipped next time. Once every (selected) image has been shown, the
   cycle resets — for the current selection only.
@@ -553,8 +565,8 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 | `A` | toggle auto-advance |
 | `F` | toggle fullscreen |
 | `L` · `O` · `+` / `−` | the glass: take up / put away · next optic · nearer / further |
-| `Esc` | lift the glass · put it away · the whole picture · leave fullscreen · stop session · close picker/summary |
-| `Enter` | close picker/summary |
+| `Esc` | lift the glass · put it away · the whole picture · leave fullscreen · stop session · from the picker to the exercises · close the summary |
+| `Enter` | in the picker: start · close the summary |
 
 ### Board
 

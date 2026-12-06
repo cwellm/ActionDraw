@@ -1637,7 +1637,7 @@ device   pen
 
 ---
 
-## 🔄 M11 — Operational smoothness
+## ✅ M11 — Operational smoothness
 
 Asked 2026-12-04, on `dev/operational-simplicity`: the app does a great deal by now, but getting it
 built, put somewhere, pointed at one's own things and into a pose still takes knowing how it is
@@ -1654,7 +1654,7 @@ the user), nothing for Linux beyond the build script yet.
 3. ✅ **F12.5** the clock from the top: a key that gives the picture on screen its whole time again
 4. ✅ **F12.3** one library, set once: where the boards, concepts, sketches, collages and drawing
    folders are, asked once and kept
-5. **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
+5. ✅ **F12.4** quick start: the drawing folders kept, their pictures flat, chosen all, some or one,
    and a pose started from there
 
 ### ✅ F12.1 One command builds it into `dist`
@@ -1730,24 +1730,35 @@ the user), nothing for Linux beyond the build script yet.
   (`00-where-your-things-are`). 763 green; 18 guards broken on purpose and seen red after a
   no-op control
 
-### ⬜ F12.4 Quick start: choose the pictures, and draw
+### ✅ F12.4 Quick start: choose the pictures, and draw
 The person chooses different pictures nearly every time, so a quick start is not *the last
 pictures again*: it is a quick way to choose, and then the pose.
-- ⬜ **Folders to draw from, kept.** The Practice room draws from any number of folders together:
-  added, removed, switched on and off as a whole. The folders — and which are on — are remembered
-  across restarts; seen and redo stay with each folder, as now
-- ⬜ **The pictures flat.** One picker over every folder switched on: all their pictures as one
-  grid, grouped under their folder's name; all, none, a folder at a time, Ctrl- and Shift-click for
-  several, a click for one — a single picture is a whole session. The pictures chosen are not kept
-  for next time: the folders are, and each time the choice is made anew
-- ⬜ **What is in the folders now.** A drawing folder is read as it is each time the picker opens —
-  pictures added since are there, those taken away are gone. Boards and concepts hold their own
-  pictures — one from outside is copied in as it is added — so they show what is on them, whatever
-  happens to the folder a picture once came from
-- ⬜ **Quick.** The picker is one step from the palette's Practice well (and a key there), with
-  the timing and the lens as last set beside it, and *Start* under it
-- ⬜ Boards as sources beside the folders, as the room has them today — kept as they are, or folded
-  into the same list, settled when it is built
+- ✅ **The pencil.** As the person asked (2026-12-06): the pencil lying beside the palette is the
+  way in — a click on it, hit exactly where it is drawn (`liesOnPencil`, `PalettePencil`), lifts it
+  and opens the Practice room straight on the picker under the room's pigment; `Q` on the palette
+  does the same where the window is too small for the pencil. Lettered beside it, *pick it up:
+  quick start*; in the hotkey sheet
+- ✅ **Folders and boards to draw from, kept.** The room draws from any number of sources together
+  (`DrawingSource`: a folder or a board, on or off) — added, taken off the list (nothing in it
+  touched), switched on and off as a whole, from the one *Drawing from* menu. Boards are folded into
+  the same list. Kept in `~/.actiondraw` (`drawingSources`), and followed where a home moves
+  (F12.3); on the first start the folder or the board drawn from before is the list. Seen and redo
+  stay with each source's own folder, each picture keyed to the source it came from
+- ✅ **The pictures flat.** The picker shows every source that is on as one grid, a group under
+  each name: a click chooses that picture alone — a single picture is a whole session — Ctrl+click
+  adds or takes away, Shift+click a run from the one clicked last, a double-click draws it at once;
+  *All*, *None*, and *all* / *none* over each source. A picture in two sources is drawn once. The
+  choice is not kept for next time: the sources are, and the pictures are chosen anew
+- ✅ **What is in the folders now.** A folder is read as it is each time the picker opens and each
+  time a session starts — pictures added since are there, those taken away are gone; a board shows
+  what is on it, its own copies
+- ✅ **Quick.** Beside the pictures the timing and the lens panel, Start under it; `Enter` starts,
+  `Esc` goes to the exercises. The timing and the lens a session in the room started with come back
+  after a restart (`practiceSetup`)
+- ✅ *Where your things are* lists every drawing folder, each looked for in its own place
+- ✅ Tests: `QuickStartTest`, `PickerTest`, `PaletteTest` (the pencil's hit, a click on it and beside
+  it, `Q`), `KeysTest`, `SettingsTest`, `LibraryStateTest`, the way from the pencil to the picker
+  drawn (`03a-quick-start`); the Practice tests carried over to several sources. 21 guards broken on purpose and seen red after a no-op control
 
 ### ✅ F12.5 The clock from the top
 - ✅ `T` gives the picture on screen its whole time again and keeps it running: at 1:50 of 2:00 it

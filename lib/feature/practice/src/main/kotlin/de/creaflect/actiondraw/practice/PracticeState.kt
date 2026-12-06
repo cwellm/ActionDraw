@@ -3,6 +3,7 @@ package de.creaflect.actiondraw.practice
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import de.creaflect.actiondraw.DrawingSource
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
@@ -22,14 +23,14 @@ import de.creaflect.actiondraw.ui.keptIn
 import java.io.File
 
 /**
- * The Practice room: the folder or board it draws from, the pictures chosen, a session's pool and
- * clock, the [lens] its pictures are seen through, and what has been drawn. Plain class backed by
- * Compose state so the UI recomposes on change; all mutations happen through the action methods
+ * The Practice room: the folders and boards it draws from, the pictures chosen, a session's pool
+ * and clock, the [lens] its pictures are seen through, and what has been drawn. Plain class backed
+ * by Compose state so the UI recomposes on change; all mutations happen through the action methods
  * below. Where the room is — its menu, the picker, a session, the summary — is its own [page]; the
  * app shows the room, and a session started on a board in a window of its own ([windowPage]).
  *
- * [lib] is where the pictures, what has been drawn of them, and the preferences (the last opened
- * folder) come from; a test hands in one over a temp folder, so it never touches the real user's.
+ * [lib] is where the pictures, what has been drawn of them, and the preferences (the sources, the
+ * timing) come from; a test hands in one over a temp folder, so it never touches the real user's.
  * [boards] are what the room draws from and pins to besides folders, [handoff] where a pose's
  * picture is taken into the other rooms.
  */
@@ -47,21 +48,40 @@ class PracticeState(
     var page by mutableStateOf(PracticePage.Menu)
         private set
 
-    var folder by mutableStateOf<File?>(null)
+    // ---- Where the pictures come from (F12.4) ----
+
+    /** The folders and boards the room draws from, each on or off — kept from one run to the next. */
+    var sources by mutableStateOf<List<DrawingSource>>(emptyList())
         private set
 
-    /** Every image in the folder (sorted) — basis for the picker and the seen/unseen counts. */
-    private var allImages: List<File> = emptyList()
+    /** The pictures of each source that is on, as they were read last: what the picker shows. */
+    var groups by mutableStateOf<List<PictureGroup>>(emptyList())
+        private set
 
-    /** All images of the folder, for the picker grid. */
+    /** Every picture drawn from: the groups' in their order, or a board session's. */
+    private var allImages by mutableStateOf<List<File>>(emptyList())
+
+    /** Every picture drawn from, for the picker grid. */
     val images: List<File> get() = allImages
 
+    /** Where each picture's seen and redo are kept — the folder of the source it came from — by its path. */
+    private var roots: Map<String, File> = emptyMap()
+
+    /** A board session's folder while one runs: then the one place drawn from. */
+    private var sessionRoot by mutableStateOf<File?>(null)
+
+    /** The boards' names, as the boards say them, by folder. */
+    private val boardNames = mutableMapOf<String, String>()
+
     /**
-     * Names of the images chosen in the picker; `null` means "all images". Session pools are
-     * always built from this subset.
+     * The paths of the pictures chosen in the picker; `null` means "all of them". Session pools
+     * are always built from this subset. Not kept: the choice is made anew each time.
      */
     var selection by mutableStateOf<Set<String>?>(null)
         private set
+
+    /** Where a Shift+click's run starts: the picture clicked last. */
+    private var anchor: String? = null
 
     /** The current play set: redo-flagged images first, then unseen, shuffled within each group. */
     var pool by mutableStateOf<List<File>>(emptyList())
@@ -69,11 +89,9 @@ class PracticeState(
     var index by mutableStateOf(0)
         private set
 
-    /** Names of images already shown for this folder (kept in the folder: `lib.practice`). */
-    private var seen: MutableSet<String> = mutableSetOf()
-
-    /** Names the user flagged to "redo" — resurfaced first next session (kept in the folder: `lib.practice`). */
-    private var redo: MutableSet<String> = mutableSetOf()
+    /** What has been drawn, and what is to be redrawn, of each source — read from its folder once (`lib.practice`). */
+    private val seenIn = mutableMapOf<String, MutableSet<String>>()
+    private val redoIn = mutableMapOf<String, MutableSet<String>>()
 
     /** Bumped whenever the redo set changes so [isCurrentRedo] recomposes. */
     var redoTick by mutableStateOf(0)
@@ -200,28 +218,45 @@ class PracticeState(
     val currentImage: File?
         get() = pool.getOrNull(index)
 
-    /** The images the next session will draw from: the picker selection, or the whole folder. */
+    /** The images the next session will draw from: the picker's choice, or every picture. */
     val candidates: List<File>
-        get() = selection?.let { sel -> allImages.filter { key(it) in sel } } ?: allImages
+        get() = selection?.let { sel -> allImages.filter { it.absolutePath in sel } } ?: allImages
 
     val totalCount: Int get() = allImages.size
     val selectedCount: Int get() = candidates.size
-    val unseenCount: Int get() = candidates.count { key(it) !in seen }
+    val unseenCount: Int get() = candidates.count { !isSeen(it) }
 
     /** Whether the current image is flagged for redo (reads [redoTick] so the control recomposes). */
     val isCurrentRedo: Boolean
         get() {
             redoTick // snapshot read: recompose when flags change
-            val k = currentImage?.let(::key) ?: return false
-            return k in redo
+            return currentImage?.let(::isRedo) ?: false
         }
 
+    // ---- Seen and redo, kept with each source ----
+
+    private fun rootOf(f: File): File? = roots[f.absolutePath]
+
     /**
-     * Store key for [f]: its path relative to the current folder (`/`-separated). Identical to the
+     * Store key for [f]: its path relative to its source's folder (`/`-separated). Identical to the
      * plain file name in the flat practice folders — existing seen/redo files stay valid — while
-     * board sessions bring subfolder files, where names alone could collide.
+     * boards bring subfolder files, where names alone could collide.
      */
-    private fun key(f: File): String = folder?.let { relKey(it, f) } ?: f.name
+    private fun key(f: File): String = rootOf(f)?.let { relKey(it, f) } ?: f.name
+
+    private fun seenOf(root: File): MutableSet<String> = seenIn.getOrPut(root.absolutePath) { lib.practice.seen(root).toMutableSet() }
+
+    private fun redoOf(root: File): MutableSet<String> = redoIn.getOrPut(root.absolutePath) { lib.practice.redo(root).toMutableSet() }
+
+    private fun isSeen(f: File): Boolean = rootOf(f)?.let { key(f) in seenOf(it) } ?: false
+
+    private fun isRedo(f: File): Boolean = rootOf(f)?.let { key(f) in redoOf(it) } ?: false
+
+    /** Seen and redo read again from the folders when next asked: what another session wrote counts. */
+    private fun forgetWhatWasRead() {
+        seenIn.clear()
+        redoIn.clear()
+    }
 
     // ---- Board-session bookkeeping ----
 
@@ -240,104 +275,203 @@ class PracticeState(
     /** Root + pool of the active board session, so "Go again" replays the same set. */
     private var boardSession: Pair<File, List<File>>? = null
 
-    /** Practice state to restore once a board session is over. */
-    private var practiceSnapshot: Triple<File?, List<File>, Set<String>?>? = null
+    /** What the room drew from before a board session borrowed it, to be given back after. */
+    private var practiceSnapshot: Snapshot? = null
 
-    // ---- A board as the source (F9.10) ----
+    private class Snapshot(val images: List<File>, val roots: Map<String, File>, val selection: Set<String>?)
 
-    /**
-     * The board the Practice room draws from, or null while a folder is the source. Its pictures
-     * are the board's own and its concepts'; seen and redo live in the board's folder, as for a
-     * session started on the board.
-     */
-    var practiceBoard by mutableStateOf<BoardRef?>(null)
-        private set
-
-    // Reopen the folder from the previous run — or the board, where one was the source. Declared
-    // after the state above so those properties are initialised before this runs.
+    // Reopen the sources of the previous run, with the timing and the lens they were drawn with.
+    // Declared after the state above so those properties are initialised before this runs.
     init {
+        lib.preferences.practiceSetup()?.let { apply(it) }
         lookAgain()
     }
 
-    /**
-     * The folder and the board drawn from last time, opened if they are there and nothing is open
-     * yet: at the start, and again when the person's folders were found where they moved (F12.3).
-     */
-    fun lookAgain() {
-        if (folder == null) lib.preferences.lastFolder()?.let { loadFolder(it) }
-        if (practiceBoard == null) {
-            lib.preferences.practiceBoard()?.let { remembered ->
-                boards.available().firstOrNull { it.dir.absolutePath == remembered.absolutePath }?.let(::loadBoard)
+    // ---- The sources ----
+
+    /** The one place drawn from — the one source on and found, or a board session's folder — else null. */
+    val folder: File? get() = sessionRoot ?: groups.filter { it.found }.singleOrNull()?.source?.dir
+
+    /** The board drawn from, when a board is the one source on and found. */
+    val practiceBoard: BoardRef?
+        get() = groups.filter { it.found }.singleOrNull()?.takeIf { sessionRoot == null && it.source.board }?.let { BoardRef(it.name, it.source.dir) }
+
+    /** What a source is called: a board by its name, a folder by its own. */
+    fun nameOf(source: DrawingSource): String =
+        if (source.board) boardNames[source.dir.absolutePath.lowercase()] ?: source.dir.name else source.dir.name
+
+    /** What is drawn from, in a few words: the one source on, two by name, or the first and how many more. */
+    val drawingFrom: String
+        get() {
+            val on = sources.filter { it.on }.map(::nameOf)
+            return when (on.size) {
+                0 -> "nothing yet"
+                1 -> on.single()
+                2 -> "${on[0]} + ${on[1]}"
+                else -> "${on[0]} + ${on.size - 1} more"
             }
         }
+
+    /**
+     * The sources as kept, read again — at the start, and when the person's folders were found
+     * where they moved (F12.3). Before any were kept, the folder or the board drawn from before.
+     * Not while a session runs: its pictures stay what they are until it ends.
+     */
+    fun lookAgain() {
+        if (page == PracticePage.Session || windowPage != null) return
+        sources = lib.preferences.drawingSources() ?: before()
+        reload()
+    }
+
+    /** What the room drew from before it kept its sources: one folder, or a board — the folder kept beside it, off. */
+    private fun before(): List<DrawingSource> {
+        val board = lib.preferences.practiceBoard()
+        val folder = lib.preferences.lastFolderKept()
+        return listOfNotNull(folder?.let { DrawingSource(it, on = board == null) }, board?.let { DrawingSource(it, board = true) })
     }
 
     /** The boards the room can draw from, and pin to. */
     fun boards(): List<BoardRef> = boards.available()
 
-    /** Draws from [board] from now on, and next time. */
+    /** Draws from [dir] too, from now on: added, or switched on if it is there. */
+    fun addFolder(dir: File) = add(DrawingSource(dir.absoluteFile))
+
+    /** Draws from [board] too, from now on. */
+    fun addBoard(board: BoardRef) {
+        boardNames[board.dir.absolutePath.lowercase()] = board.name
+        add(DrawingSource(board.dir.absoluteFile, board = true))
+    }
+
+    /** Draws from [dir] alone: the others stay in the list, switched off. */
+    fun selectFolder(dir: File) = only(DrawingSource(dir.absoluteFile))
+
+    /** Draws from [board] alone: the others stay in the list, switched off. */
     fun selectBoard(board: BoardRef) {
-        loadBoard(board)
-        lib.preferences.setPracticeBoard(board.dir)
+        boardNames[board.dir.absolutePath.lowercase()] = board.name
+        only(DrawingSource(board.dir.absoluteFile, board = true))
     }
 
-    private fun loadBoard(board: BoardRef) {
-        val dir = board.dir
-        val pictures = boards.pictures(dir)
-        practiceBoard = board
-        folder = dir
-        allImages = pictures
-        selection = null
-        seen = lib.practice.seen(dir).toMutableSet()
-        redo = lib.practice.redo(dir).toMutableSet()
+    /** Switches [source] on or off as a whole. */
+    fun switch(source: DrawingSource, on: Boolean) = keep(sources.map { if (it.isAt(source)) it.copy(on = on) else it })
+
+    /** Takes [source] off the list; nothing in it is touched. */
+    fun remove(source: DrawingSource) = keep(sources.filterNot { it.isAt(source) })
+
+    /** [source] is in [dir] now — found where it moved, or another folder in its place. */
+    fun replace(source: DrawingSource, dir: File) = keep(sources.map { if (it.isAt(source)) it.copy(dir = dir.absoluteFile) else it })
+
+    private fun add(source: DrawingSource) =
+        keep(if (sources.any { it.isAt(source) }) sources.map { if (it.isAt(source)) it.copy(on = true) else it } else sources + source)
+
+    private fun only(source: DrawingSource) =
+        keep((if (sources.any { it.isAt(source) }) sources else sources + source).map { it.copy(on = it.isAt(source)) })
+
+    private fun keep(next: List<DrawingSource>) {
+        sources = next
+        lib.preferences.setDrawingSources(next)
+        reload()
     }
 
-    // ---- Menu ----
-
-    /** Called when the user picks a folder; also remembered for the next start. */
-    fun selectFolder(dir: File) {
-        loadFolder(dir)
-        lib.preferences.setLastFolder(dir)
-        if (practiceBoard != null) {
-            practiceBoard = null
-            lib.preferences.setPracticeBoard(null)
+    /**
+     * Reads every source that is on as it is now: a folder's pictures added since are there, those
+     * taken away are gone; a board shows what is on it. A picture in two sources is drawn once,
+     * from the first. What was chosen and is still there stays chosen.
+     */
+    private fun reload() {
+        val known = if (sources.any { it.board && it.on }) {
+            boards.available().onEach { boardNames[it.dir.absolutePath.lowercase()] = it.name }.map { it.dir.absolutePath.lowercase() }.toSet()
+        } else {
+            emptySet()
         }
-    }
-
-    /** Loads the image list and the saved seen/redo sets for [dir]. */
-    private fun loadFolder(dir: File) {
-        folder = dir
-        allImages = lib.pictures.scan(dir)
-        selection = null
-        seen = lib.practice.seen(dir).toMutableSet()
-        redo = lib.practice.redo(dir).toMutableSet()
+        val taken = LinkedHashMap<String, File>()
+        groups = sources.filter { it.on }.map { source ->
+            val found = source.dir.isDirectory && (!source.board || source.dir.absolutePath.lowercase() in known)
+            val pictures = when {
+                !found -> emptyList()
+                source.board -> boards.pictures(source.dir)
+                else -> lib.pictures.scan(source.dir)
+            }
+            PictureGroup(source, nameOf(source), found, pictures.filter { taken.putIfAbsent(it.absolutePath, source.dir) == null })
+        }
+        allImages = groups.flatMap { it.pictures }
+        roots = taken
+        selection = selection?.filterTo(mutableSetOf()) { it in taken }
+        forgetWhatWasRead()
     }
 
     // ---- Picker ----
 
+    /** Into the picker, the sources read as they are now. */
     fun openPicker() {
-        if (folder != null) page = PracticePage.Picker
+        reload()
+        page = PracticePage.Picker
     }
 
     fun closePicker() {
         page = PracticePage.Menu
     }
 
-    fun isSelected(name: String): Boolean = selection?.let { name in it } ?: true
-
-    fun toggleSelected(name: String) {
-        val all = allImages.mapTo(mutableSetOf(), ::key)
-        val current = selection ?: all
-        val next = if (name in current) current - name else current + name
-        selection = if (next == all) null else next
+    /**
+     * The quick start (F12.4): straight into the picker, the timing and the lens as last set
+     * beside it. A session running is not left for it.
+     */
+    fun quickStart() {
+        if (page == PracticePage.Session) return
+        openPicker()
     }
 
-    fun selectAllImages() {
+    fun isChosen(picture: File): Boolean = selection?.let { picture.absolutePath in it } ?: true
+
+    /** A click: [picture] alone — a single picture is a whole session. */
+    fun chooseOnly(picture: File) {
+        anchor = picture.absolutePath
+        settle(setOf(picture.absolutePath))
+    }
+
+    /** Ctrl+click: [picture] added to the choice, or taken out of it. */
+    fun toggleChosen(picture: File) {
+        val path = picture.absolutePath
+        anchor = path
+        val current = selection ?: allPaths()
+        settle(if (path in current) current - path else current + path)
+    }
+
+    /** Shift+click: the run from the picture clicked last to [picture], as the picker lays them out. */
+    fun chooseRun(picture: File) {
+        val to = allImages.indexOfFirst { it.absolutePath == picture.absolutePath }.takeIf { it >= 0 } ?: return
+        val from = allImages.indexOfFirst { it.absolutePath == anchor }.takeIf { it >= 0 } ?: to
+        settle(allImages.subList(minOf(from, to), maxOf(from, to) + 1).mapTo(mutableSetOf()) { it.absolutePath })
+    }
+
+    /** A source's pictures, all of them chosen or none — a folder at a time. */
+    fun chooseGroup(group: PictureGroup, chosen: Boolean) {
+        val paths = group.pictures.map { it.absolutePath }
+        val current = selection ?: allPaths()
+        settle(if (chosen) current + paths else current - paths.toSet())
+    }
+
+    /** How many of [group]'s pictures are chosen. */
+    fun chosenIn(group: PictureGroup): Int = group.pictures.count(::isChosen)
+
+    fun chooseAll() {
         selection = null
     }
 
-    fun selectNoImages() {
+    fun chooseNone() {
         selection = emptySet()
+    }
+
+    /** A double-click: [picture] alone, and drawn at once. */
+    fun startWith(picture: File) {
+        chooseOnly(picture)
+        start()
+    }
+
+    private fun allPaths(): Set<String> = allImages.mapTo(mutableSetOf()) { it.absolutePath }
+
+    /** Every picture chosen is "all": a source switched on later comes in chosen too. */
+    private fun settle(next: Set<String>) {
+        selection = if (allImages.all { it.absolutePath in next }) null else next
     }
 
     // ---- Session lifecycle ----
@@ -350,12 +484,11 @@ class PracticeState(
                 return
             }
         }
-        val dir = folder ?: return
+        // Read again in case a folder - or a board - changed since it was chosen.
+        reload()
+        if (candidates.isEmpty()) return
         sessionFromBoard = false
-        // Re-read in case the folder - or the board - changed since it was chosen.
-        allImages = practiceBoard?.let { boards.pictures(it.dir) } ?: lib.pictures.scan(dir)
-        seen = lib.practice.seen(dir).toMutableSet()
-        redo = lib.practice.redo(dir).toMutableSet()
+        lib.preferences.setPracticeSetup(currentSetup())
         beginSession()
         page = PracticePage.Session
     }
@@ -368,16 +501,16 @@ class PracticeState(
     fun startBoardSession(root: File, images: List<File>, setup: SessionSetup? = null) {
         if (images.isEmpty()) return
         if (!sessionFromBoard) {
-            practiceSnapshot = Triple(folder, allImages, selection)
+            practiceSnapshot = Snapshot(allImages, roots, selection)
         }
         setup?.let { apply(it) }
         sessionFromBoard = true
         boardSession = root to images
-        folder = root // deliberately not persisted: the remembered practice folder stays untouched
+        sessionRoot = root // deliberately not kept: the room's own sources stay as they are
         allImages = images
+        roots = images.associate { it.absolutePath to root }
         selection = null
-        seen = lib.practice.seen(root).toMutableSet()
-        redo = lib.practice.redo(root).toMutableSet()
+        forgetWhatWasRead()
         beginSession()
         windowPage = PracticePage.Session
     }
@@ -400,20 +533,20 @@ class PracticeState(
     val sessionFlaggedFiles: List<File>
         get() {
             redoTick
-            return pool.filter { key(it) in redo }
+            return pool.filter(::isRedo)
         }
 
     /** Result of the last pin from a session, shown briefly in the session/summary chrome. */
     var pinNotice by mutableStateOf<String?>(null)
 
     /**
-     * The redo flags the session began with. Drawing one of those pictures is the redo, and clears
-     * its flag; a flag set during this session is for next time and stays.
+     * The redo flags the session began with, by the pictures' paths. Drawing one of those pictures
+     * is the redo, and clears its flag; a flag set during this session is for next time and stays.
      */
     private var flaggedAtStart: Set<String> = emptySet()
 
     private fun beginSession() {
-        flaggedAtStart = redo.toSet()
+        flaggedAtStart = allImages.filter(::isRedo).mapTo(mutableSetOf()) { it.absolutePath }
         rebuildPool()
         index = 0
         rampPose = 0
@@ -427,7 +560,9 @@ class PracticeState(
     /** pool = redo-flagged first, then unseen — each group shuffled. If nothing is left, reshuffle. */
     private fun rebuildPool() {
         val cand = candidates
-        val (redoFirst, rest) = poolGroups(cand, seen, redo, ::key)
+        val seen = cand.filter(::isSeen).mapTo(mutableSetOf()) { it.absolutePath }
+        val redo = cand.filter(::isRedo).mapTo(mutableSetOf()) { it.absolutePath }
+        val (redoFirst, rest) = poolGroups(cand, seen, redo) { it.absolutePath }
         pool = if (redoFirst.isEmpty() && rest.isEmpty()) {
             startFreshCycle(cand)
         } else {
@@ -436,13 +571,15 @@ class PracticeState(
     }
 
     /**
-     * Every candidate has been seen: forget ONLY the candidates' seen state (other images of the
-     * folder keep theirs — matters when a picker subset is active) and reshuffle them all.
+     * Every candidate has been seen: forget ONLY the candidates' seen state (other images of their
+     * sources keep theirs — matters when a picker subset is active) and reshuffle them all.
      */
     private fun startFreshCycle(cand: List<File>): List<File> {
-        if (cand.isNotEmpty()) {
-            seen.removeAll(cand.mapTo(mutableSetOf(), ::key))
-            folder?.let { lib.practice.setSeen(it, seen) }
+        cand.groupBy(::rootOf).forEach { (root, files) ->
+            if (root == null) return@forEach
+            val seen = seenOf(root)
+            seen.removeAll(files.mapTo(mutableSetOf(), ::key))
+            lib.practice.setSeen(root, seen)
         }
         return cand.shuffled()
     }
@@ -510,38 +647,43 @@ class PracticeState(
         handoff.send(Handed.Picture(picture), to)
     }
 
-    /** Undo what [startBoardSession] borrowed, so the menu shows the practice folder again. */
+    /** Undo what [startBoardSession] borrowed, so the menu shows the room's own sources again. */
     private fun restorePractice() {
-        practiceSnapshot?.let { (dir, images, sel) ->
-            folder = dir
-            allImages = images
-            selection = sel
-            seen = dir?.let { lib.practice.seen(it).toMutableSet() } ?: mutableSetOf()
-            redo = dir?.let { lib.practice.redo(it).toMutableSet() } ?: mutableSetOf()
+        practiceSnapshot?.let {
+            allImages = it.images
+            roots = it.roots
+            selection = it.selection
         }
+        forgetWhatWasRead()
         practiceSnapshot = null
         boardSession = null
         sessionFromBoard = false
+        sessionRoot = null
     }
 
-    /** Flag/unflag the current image for redo; persisted immediately. */
+    /** Flag/unflag the current image for redo; persisted immediately, in its source's folder. */
     fun toggleRedoCurrent() {
-        val dir = folder ?: return
-        val k = currentImage?.let(::key) ?: return
+        val picture = currentImage ?: return
+        val root = rootOf(picture) ?: return
+        val redo = redoOf(root)
+        val k = key(picture)
         if (!redo.add(k)) redo.remove(k)
-        lib.practice.setRedo(dir, redo)
+        lib.practice.setRedo(root, redo)
         redoTick++
     }
 
     private fun markCurrentSeen() {
-        val dir = folder ?: return
-        val k = currentImage?.let(::key) ?: return
-        if (seen.add(k)) lib.practice.setSeen(dir, seen)
+        val picture = currentImage ?: return
+        val root = rootOf(picture) ?: return
+        val k = key(picture)
+        val seen = seenOf(root)
+        if (seen.add(k)) lib.practice.setSeen(root, seen)
         // Drawing an image that came into the session flagged counts as having redone it -> clear
         // the flag. One flagged during this session is for the next: clearing it as the pose ended
         // meant every R was lost the moment you moved on.
-        if (k in flaggedAtStart && redo.remove(k)) {
-            lib.practice.setRedo(dir, redo)
+        val redo = redoOf(root)
+        if (picture.absolutePath in flaggedAtStart && redo.remove(k)) {
+            lib.practice.setRedo(root, redo)
             redoTick++
         }
     }
@@ -592,12 +734,18 @@ class PracticeState(
     }
 }
 
+/**
+ * The pictures of one source that is on, as the picker shows them: under the source's [name];
+ * none when it is not [found] — a folder not there, a board no longer one.
+ */
+data class PictureGroup(val source: DrawingSource, val name: String, val found: Boolean, val pictures: List<File>)
+
 /** Where the Practice room is. */
 enum class PracticePage {
     /** The session setup: exercise, timing, source. */
     Menu,
 
-    /** Choosing the pictures of the folder a session draws from. */
+    /** Choosing the pictures to draw from, the timing beside them: the quick start. */
     Picker,
 
     /** A session running. */
@@ -610,8 +758,8 @@ enum class PracticePage {
 /**
  * Splits the play set into the next session's groups: images flagged for **redo** come first
  * (regardless of seen state), then the **unseen, un-flagged** images. Seen, un-flagged images are
- * dropped. [keyOf] maps a file to its store key (plain name for flat folders, relative path for
- * board sessions). Pure and deterministic (no shuffle) so the ordering rule is unit-testable.
+ * dropped. [keyOf] maps a file to its key in [seen] and [redo]. Pure and deterministic (no
+ * shuffle) so the ordering rule is unit-testable.
  */
 fun poolGroups(
     all: List<File>,

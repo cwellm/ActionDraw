@@ -26,6 +26,20 @@ interface Preferences {
 
     fun setPracticeBoard(dir: File?)
 
+    /**
+     * The folders and boards the Practice room draws from, and which are on (F12.4) — as kept,
+     * there or not; null until they were first kept, when the [lastFolder] and [practiceBoard] of
+     * before are what it drew from.
+     */
+    fun drawingSources(): List<DrawingSource>?
+
+    fun setDrawingSources(sources: List<DrawingSource>)
+
+    /** The timing and the lens the last session in the Practice room started with; null before the first. */
+    fun practiceSetup(): SessionSetup?
+
+    fun setPracticeSetup(setup: SessionSetup)
+
     /** Whether a tilted pen shades with the side of the lead; on unless it was turned off. */
     fun tiltShading(): Boolean
 

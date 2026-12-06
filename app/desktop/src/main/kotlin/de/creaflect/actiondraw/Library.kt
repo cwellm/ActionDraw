@@ -22,8 +22,18 @@ enum class Whereabouts {
     MISSING,
 }
 
-/** One place on the page: a home ([home]), or — [home] null — the folder Practice draws from. */
-data class Place(val name: String, val home: Home?, val dir: File?, val where: Whereabouts)
+/**
+ * One place on the page: a home ([home]), or — [home] null — a folder Practice draws from
+ * ([source]; none while there is none yet). [tag] tells the rows apart.
+ */
+data class Place(
+    val name: String,
+    val home: Home?,
+    val dir: File?,
+    val where: Whereabouts,
+    val source: DrawingSource? = null,
+    val tag: String = home?.name ?: "DRAWING-0",
+)
 
 /**
  * *Where your things are* (F12.3): every home the person's things live in, and the folder Practice
@@ -56,7 +66,7 @@ class LibraryState(
     var problem by mutableStateOf<String?>(null)
         private set
 
-    /** The homes, then the drawing folder, as they stand now. */
+    /** The homes, then the drawing folders, as they stand now. */
     fun places(): List<Place> = Home.entries.map { home ->
         val dir = preferences.home(home)
         val where = when {
@@ -65,16 +75,19 @@ class LibraryState(
             else -> Whereabouts.NOT_YET
         }
         Place(home.label, home, dir, where)
-    } + drawingFolder()
+    } + drawingFolders()
 
-    private fun drawingFolder(): Place {
-        val dir = preferences.lastFolderKept()
-        val where = when {
-            dir == null -> Whereabouts.NOT_YET
-            dir.isDirectory -> Whereabouts.FOUND
-            else -> Whereabouts.MISSING
+    /**
+     * The folders Practice draws from, on or off (F12.4) — its boards live in the boards' home —
+     * or, while there is none, one row to choose the first.
+     */
+    private fun drawingFolders(): List<Place> {
+        val folders = practice.sources.filter { !it.board }
+        if (folders.isEmpty()) return listOf(Place(DRAWING_FOLDER, null, null, Whereabouts.NOT_YET))
+        return folders.mapIndexed { i, source ->
+            val where = if (source.dir.isDirectory) Whereabouts.FOUND else Whereabouts.MISSING
+            Place(DRAWING_FOLDER, null, source.dir, where, source, "DRAWING-$i")
         }
-        return Place(DRAWING_FOLDER, null, dir, where)
     }
 
     /** The places chosen and not found: what the palette says, quietly, until they are. */
@@ -91,7 +104,8 @@ class LibraryState(
         val title = if (place.where == Whereabouts.MISSING) "Where is “${place.name}” now?" else "${place.name}: choose a folder"
         val dir = dialogs.chooseFolder(place.dir?.let(::nearestThere), title) ?: return
         if (place.home == null) {
-            practice.selectFolder(dir)
+            // A folder found where it moved, or another in its place; the first one, added.
+            place.source?.let { practice.replace(it, dir) } ?: practice.addFolder(dir)
             changed()
         } else {
             setHome(place.home, dir)
