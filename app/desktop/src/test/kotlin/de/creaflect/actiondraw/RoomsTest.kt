@@ -126,13 +126,13 @@ class RoomsTest {
                 Route(Room.SKETCH, "Sketch over"),
                 Route(Room.COLLAGE, "To a collage"),
                 Route(Room.LENS, "Check the values"),
-                Route(Room.PRACTICE, "Compare with my drawings"),
+                Route(Room.PRACTICE, "Compare"),
             ),
             rooms.handoff.routes(Handed.Picture(photo), Room.BOARDS),
             "a picture: drawn over, cut apart, looked at, compared with the drawings of it",
         )
         assertEquals(
-            listOf(Route(Room.SKETCH, "Sketch over"), Route(Room.COLLAGE, "To a collage"), Route(Room.PRACTICE, "Compare with my drawings")),
+            listOf(Route(Room.SKETCH, "Sketch over"), Route(Room.COLLAGE, "To a collage"), Route(Room.PRACTICE, "Compare")),
             rooms.handoff.routes(Handed.Picture(photo), Room.LENS),
             "never into the room it comes from",
         )
@@ -234,7 +234,7 @@ class RoomsTest {
 
         collage.addPicture(File(root, "cliff.png").apply { writeBytes(png()) })
         assertEquals(
-            listOf(Route(Room.SKETCH, "Sketch over"), Route(Room.LENS, "Check the values"), Route(Room.PRACTICE, "Compare with my drawings")),
+            listOf(Route(Room.SKETCH, "Sketch over"), Route(Room.LENS, "Check the values"), Route(Room.PRACTICE, "Compare")),
             collage.routes(),
             "its ways out are the rooms that take a picture",
         )

@@ -466,7 +466,7 @@ class PracticeState(
 
     override val room: Room get() = Room.PRACTICE
 
-    override fun offer(what: Handed): String? = (what as? Handed.Picture)?.let { "Compare with my drawings" }
+    override fun offer(what: Handed): String? = (what as? Handed.Picture)?.let { "Compare" }
 
     override fun take(what: Handed) {
         val picture = (what as? Handed.Picture)?.file ?: return

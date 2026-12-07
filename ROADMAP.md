@@ -1062,7 +1062,7 @@ one*, *How the rooms hand things over*) and the design canvas.
   minutes, one of ten; `RampStep.compare`, `+compare` in a plan's text), which waits there for it,
   the session paused while comparing; a sketch saved over a picture becomes an attempt by itself,
   saved again it takes its own place; and the hand-off seam — Practice takes any picture handed to
-  it, *Compare with my drawings*, so a board card, the Lens and a collage offer it, and Back goes
+  it, *Compare*, so a board card, the Lens and a collage offer it, and Back goes
   back there. From a board session's window it opens in that window
 - ✅ The attempt over the reference at a strength (50 % to start), or the reference over it; lined
   up by two points — two clicked on the picture, the same two on the drawing, the drawing scaled,

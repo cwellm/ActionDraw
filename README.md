@@ -98,7 +98,7 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
     and at the end of every pose of the *Compare* card's plan (three of five minutes, one of ten),
     which waits there for it. A sketch saved over a picture is a drawing of it by itself; saved
     again, it takes its own place. From any other room — a board card, the Lens, a collage —
-    *Compare with my drawings* opens it, and Back returns there.
+    *Compare* opens it, and Back returns there.
   - **Comparing**: the drawing over the picture or the picture over the drawing, at a strength
     (`↑` / `↓`, `S` swaps); **lined up by two points** — two on the picture, the same two on the
     drawing, kept with the drawing (`L`); the whole **mirrored** (`M`); a **flicker** between the

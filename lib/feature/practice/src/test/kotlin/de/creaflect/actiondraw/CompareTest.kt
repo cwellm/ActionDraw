@@ -202,7 +202,7 @@ class CompareTest {
         var left = 0
         val state = state { left++ }
         val picture = File(pictures, "b.png")
-        assertEquals("Compare with my drawings", state.offer(Handed.Picture(picture)))
+        assertEquals("Compare", state.offer(Handed.Picture(picture)))
         assertNull(state.offer(Handed.Drawn("page") { ByteArray(0) }), "a page that is no file: nothing to compare it with")
         state.take(Handed.Picture(picture))
         assertEquals(PracticePage.Compare, state.page)
