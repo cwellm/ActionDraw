@@ -55,6 +55,11 @@ data class SessionRecipe(
     val grid: String = "OFF",
     /** White balance, -1 (cool) .. +1 (warm). */
     val temperature: Float = 0f,
+    /**
+     * The plan as text (`PlanText`), so a plan of its own — a staged study's adjusted shares — is
+     * kept as it is; a built-in is still found by [plan], its name. Null on boards written before.
+     */
+    val planText: String? = null,
 )
 
 /** Freeform placement of one card, in board units; [scale] and [rotation] (degrees) around its centre. */

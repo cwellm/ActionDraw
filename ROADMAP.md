@@ -991,7 +991,26 @@ one*, *How the rooms hand things over*) and the design canvas.
   `SessionPlanTest` (+3), `PosePhasesTest` (5), the memory tests carried over; 13 guards broken
   on purpose and seen red after a no-op control. The flicker's second picture is a kind of phase
   still to come (F10.2)
-- The ensō shows the stages as gaps in its circle
+- ✅ The ensō shows a pose's phases as gaps in its circle (2026-12-07): open where one phase gives
+  way to the next, the brush stopping short of each gap and going on after it, so what is to come
+  can be read ahead (`phaseBounds`, `ensoStretches`); under it the phase is named with the one to
+  come — *Notan — Edge in 12s*, the last *to the end* (`phaseNote`). Memory poses show their gap
+  too. A pose of one piece is drawn as before
+- ✅ The room tells a staged plan for what it is: `exerciseOf` reads a plan whose poses go through
+  lenses of their own as *Staged* (memory first); choosing action drawing or a lens study leaves
+  the stages behind. The card stays *coming* until Staged studies are built
+- ✅ A plan of its own is kept as it is (`PlanText`: its legs and phases as a line of text, its name
+  last): in the settings (`practicePlanText`) and in a board's recipe (`planText`, written only
+  when there is one, so other boards are written as they always were). A built-in is always
+  found by its name, as this version has it (`SessionPlans.resolve`). The board's session dialog
+  offers the board's own plan beside the built-in ones and keeps it, and no longer resets the
+  board's light (its temperature) on Save
+- ✅ Found on the way: since F12.4 the last session's plan was never kept — the first write of the
+  key took it straight out again (`setProperty` answers with the value before). Fixed, and the
+  quick-start test now checks the plan too
+- ✅ Tests: `EnsoPhasesTest` (the gaps on the drawn ensō, the geometry, the note, the exercise),
+  `SessionPlanTest` (+4), `SettingsTest`, `BoardStateTest`, `BoardChromeTest`, `StoredFormatTest`,
+  `QuickStartTest`; drawn as `04c-session-phases`. 19 guards broken on purpose and seen red after a no-op control
 
 ### ⬜ F10.4 Compare — your drawings come back in, shaped from F+.3
 - `attempts: [{path, date, seconds}]` on an item, the files in `_drawings/`; a sketch saved from a

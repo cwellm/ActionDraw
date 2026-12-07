@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import de.creaflect.actiondraw.DrawingSource
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.PhaseNow
+import de.creaflect.actiondraw.PosePhase
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
@@ -174,6 +175,9 @@ class PracticeState(
 
     /** The phase of the pose on screen and how long it has left; null for a pose of one piece, or its time up. */
     val currentPhase: PhaseNow? get() = currentStep?.phaseAt(elapsedSeconds)
+
+    /** The phases of the pose on screen — none for a pose of one piece: what the ensō marks. */
+    val posePhases: List<PosePhase> get() = currentStep?.phases.orEmpty()
 
     /** How long the reference stays up on this pose before it first goes away, or null when it never does. */
     val currentStudySeconds: Int? get() = currentStep?.studySeconds

@@ -67,6 +67,9 @@ data class SessionPlan(val name: String, val steps: List<RampStep>) {
 
     /** True when any leg draws from memory — the menu says so before you start. */
     val hasMemorySteps: Boolean get() = steps.any { it.fromMemory }
+
+    /** True when any pose shows the picture through a lens of its own for a while: a staged study. */
+    val hasLensPhases: Boolean get() = steps.any { step -> step.phases.any { it.showing is Showing.Through } }
 }
 
 /** Built-in ramp presets, from a quick warm-up to long studies. */
@@ -97,4 +100,50 @@ object SessionPlans {
         ),
     )
     val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY)
+
+    /**
+     * The plan kept as [name] and [text] ([PlanText]): a built-in by its name — so it is always the
+     * plan as this version of the app has it — and a plan of its own, a staged study's adjusted
+     * shares, by what its text says. Null when neither names a plan.
+     */
+    fun resolve(name: String?, text: String?): SessionPlan? {
+        val parsed = text?.let(PlanText::parse)
+        return ALL.firstOrNull { it.name == (name ?: parsed?.name) } ?: parsed
+    }
+}
+
+/**
+ * A plan as one line of text, so a plan of its own is kept as it is, not only by its name — in the
+ * settings and in a board's recipe. Its legs, then its name:
+ * `60x4=20 picture,40 away;120x3=40 picture,80 away|From memory` — a leg is seconds × poses, its
+ * phases after `=`, each seconds and what it shows: `picture`, `away`, or a lens (`NOTAN`).
+ */
+object PlanText {
+    fun of(plan: SessionPlan): String = plan.steps.joinToString(";") { step ->
+        "${step.seconds}x${step.count}" + if (step.phases.isEmpty()) "" else "=" + step.phases.joinToString(",") { "${it.seconds} ${word(it.showing)}" }
+    } + "|" + plan.name
+
+    /** The plan [text] says, or null when it says none — written by hand, by another version, cut short. */
+    fun parse(text: String): SessionPlan? = runCatching {
+        val bar = text.indexOf('|')
+        if (bar <= 0) return null
+        val steps = text.substring(0, bar).split(';').map { leg ->
+            val (pose, phases) = leg.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
+            val (seconds, count) = pose.split('x').map(String::toInt).let { it[0] to it[1] }
+            RampStep(seconds, count, phases?.split(',')?.map { phase -> phase.trim().split(' ').let { PosePhase(it[0].toInt(), showing(it[1])) } }.orEmpty())
+        }
+        SessionPlan(text.substring(bar + 1), steps)
+    }.getOrNull()
+
+    private fun word(showing: Showing): String = when (showing) {
+        Showing.Picture -> "picture"
+        Showing.Away -> "away"
+        is Showing.Through -> showing.lens.name
+    }
+
+    private fun showing(word: String): Showing = when (word) {
+        "picture" -> Showing.Picture
+        "away" -> Showing.Away
+        else -> Showing.Through(ViewMode.valueOf(word))
+    }
 }

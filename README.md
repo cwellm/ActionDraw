@@ -89,6 +89,12 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   you missed — that comparison is the point, so a memory pose waits for you rather than advancing
   on its own. `H` peeks while it is hidden, and covers an ordinary reference so any picture can be
   worked this way.
+- **Poses in phases**: a pose can run in phases — the picture, nothing (memory drawing's study
+  and drawing beats are two), or the picture through a lens of its own. The ensō is open where one
+  phase gives way to the next, so what is coming can be read ahead, and under it the phase is
+  named with the one to come (*Notan — Edge in 12s*). A lens picked during a phase stays until the
+  next; your own lens comes back after. A plan of your own is kept as it is — in the settings and
+  in a board's session — not only by its name.
 
 ### Reference views & filters
 - **View modes** (mutually exclusive; number row `1`–`9`): None, **Black & white**,

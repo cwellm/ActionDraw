@@ -8,6 +8,7 @@ import java.nio.file.Files
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The files on disk do not drift: what the stores write, byte for byte, is what the app wrote
@@ -65,6 +66,15 @@ class StoredFormatTest {
         File(dir, BoardStore.FILE_NAME).writeText(golden("board-full.json"))
         val loaded = BoardStore.peek(dir)
         assertEquals(board, loaded, "every field of the golden file arrives in the domain's board")
+    }
+
+    @Test
+    fun aPlanOfTheBoardsOwnIsWrittenAndReadBack() {
+        val dir = File(tmp, "own-plan").apply { mkdirs() }
+        val text = "300x2=100 NOTAN,100 EDGE,100 picture|Staged · mine"
+        BoardStore.save(dir, Board(name = "Drachen", session = SessionRecipe(plan = "Staged · mine", planText = text)))
+        assertTrue(File(dir, BoardStore.FILE_NAME).readText().contains("\"planText\""), "written, when there is one")
+        assertEquals(text, BoardStore.peek(dir)?.session?.planText)
     }
 
     @Test

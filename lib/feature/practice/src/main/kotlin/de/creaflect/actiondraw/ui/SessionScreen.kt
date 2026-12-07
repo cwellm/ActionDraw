@@ -476,17 +476,32 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.graphicsLayer { this.alpha = alpha }.testTag("enso"),
     ) {
-        Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+        // Where the pose's phases meet, the circle is open: what is to come can be read ahead.
+        val bounds = phaseBounds(state.posePhases)
+        Box(Modifier.size(128.dp).testTag("enso-ring"), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val width = 9.dp.toPx()
                 val r = size.minDimension / 2f - width
                 drawCircle(Color.Black.copy(alpha = 0.5f), r + width * 1.6f)
-                drawCircle(Color(0xFF2C2824), r, style = Stroke(width))
-                val arc = 356f * sweep
                 val topLeft = center - Offset(r, r)
-                drawArc(brush, -100f, arc, false, topLeft, Size(2 * r, 2 * r), style = Stroke(width, cap = StrokeCap.Round))
-                // Dry brush where the stroke began: a thinner, darker line along the first stretch.
-                drawArc(dryBrush, -100f, arc.coerceAtMost(110f), false, topLeft, Size(2 * r, 2 * r), style = Stroke(width * 0.4f, cap = StrokeCap.Round))
+                val ring = Size(2 * r, 2 * r)
+                if (bounds.isEmpty()) {
+                    drawCircle(Color(0xFF2C2824), r, style = Stroke(width))
+                    val arc = 356f * sweep
+                    drawArc(brush, -100f, arc, false, topLeft, ring, style = Stroke(width, cap = StrokeCap.Round))
+                    // Dry brush where the stroke began: a thinner, darker line along the first stretch.
+                    drawArc(dryBrush, -100f, arc.coerceAtMost(110f), false, topLeft, ring, style = Stroke(width * 0.4f, cap = StrokeCap.Round))
+                } else {
+                    // The gap must outlast the brush's round ends, which reach half a stroke past each end.
+                    val gap = (Math.toDegrees((width * 1.5f / r).toDouble()).toFloat() + 4f) / 356f
+                    fun stretch(color: Color, upTo: Float, stroke: Float, cap: StrokeCap) =
+                        ensoStretches(upTo, bounds, gap).forEach { s ->
+                            drawArc(color, -100f + 356f * s.start, 356f * (s.endInclusive - s.start), false, topLeft, ring, style = Stroke(stroke, cap = cap))
+                        }
+                    stretch(Color(0xFF2C2824), 1f, width, StrokeCap.Butt)
+                    stretch(brush, sweep, width, StrokeCap.Round)
+                    stretch(dryBrush, minOf(sweep, 110f / 356f), width * 0.4f, StrokeCap.Round)
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(timerText(state), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (low) LowTimeColor else Design.colors.text)
@@ -558,13 +573,20 @@ private fun MemoryVeil() {
     }
 }
 
-/** Which beat of a memory pose is running, or null when there is nothing to say. */
-private fun poseNote(state: PracticeState): String? = when {
+/** Which beat of a memory pose is running, or which phase of another — null when there is nothing to say. */
+internal fun poseNote(state: PracticeState): String? = when {
     state.comparing -> "Compare — Next ▶ when you are done"
     state.referenceHidden -> "Drawing from memory — H peeks"
     state.isMemoryPose && state.studyRemainingSeconds > 0 -> "Study — hides in ${state.studyRemainingSeconds}s"
     state.referenceFlipped -> "Reference covered — H shows it"
-    else -> null
+    else -> phaseNote(state)
+}
+
+/** The phase a pose is in, and the one to come: "Notan — Edge in 12s"; the last, "Edge — to the end". */
+internal fun phaseNote(state: PracticeState): String? {
+    val now = state.currentPhase ?: return null
+    val next = state.posePhases.getOrNull(now.index + 1)
+    return phaseName(now.phase.showing) + " — " + (next?.let { phaseName(it.showing) + " in ${now.remainingSeconds}s" } ?: "to the end")
 }
 
 /** Remaining time, or — in manual mode past the interval — the overtime as "+m:ss". */

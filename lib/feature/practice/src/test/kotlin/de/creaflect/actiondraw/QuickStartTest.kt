@@ -171,9 +171,11 @@ class QuickStartTest {
         state.intervalSeconds = 45
         state.autoAdvance = false
         state.lens.viewMode = ViewMode.NOTAN
+        state.rampPlan = SessionPlans.LONG_STUDIES
         state.start()
 
         val next = state()
+        assertEquals(SessionPlans.LONG_STUDIES, next.rampPlan, "the plan too, kept the first time it is set")
         assertEquals(45, next.intervalSeconds)
         assertEquals(false, next.autoAdvance)
         assertEquals(ViewMode.NOTAN, next.lens.viewMode)

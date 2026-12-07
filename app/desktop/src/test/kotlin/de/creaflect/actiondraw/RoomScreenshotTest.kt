@@ -186,6 +186,27 @@ class RoomScreenshotTest {
     }
 
     @Test
+    fun aPoseInPhases() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        repeat(2) { picture(File(pictures, "pose$it.png")) }
+        world.practice.selectFolder(pictures)
+        world.practice.rampPlan = SessionPlan(
+            "Staged",
+            listOf(RampStep(90, 2, listOf(PosePhase(30, Showing.Through(ViewMode.NOTAN)), PosePhase(30, Showing.Through(ViewMode.EDGE)), PosePhase(30, Showing.Picture)))),
+        )
+        // The screen first, then the pose: a running pose ticks for ever, so the screen would never be still to start on.
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        mainClock.autoAdvance = false
+        world.practice.start()
+        repeat(40) { world.practice.tick() } // into the second phase: edge, the gaps either side of it
+        mainClock.advanceTimeBy(1000)
+        shoot("04c-session-phases", null)
+    }
+
+    @Test
     fun practiceChosenAndRunningWithTheGlass() = window {
         val world = World()
         val pictures = File(root, "pictures")

@@ -1,5 +1,7 @@
 package de.creaflect.actiondraw.model
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -38,6 +40,10 @@ data class SessionRecipeJson(
     val viewMode: String = "NONE",
     val grid: String = "OFF",
     val temperature: Float = 0f,
+    // Written only when there is one, so a board without a plan of its own is written as it always was.
+    @OptIn(ExperimentalSerializationApi::class)
+    @EncodeDefault(EncodeDefault.Mode.NEVER)
+    val planText: String? = null,
 )
 
 @Serializable

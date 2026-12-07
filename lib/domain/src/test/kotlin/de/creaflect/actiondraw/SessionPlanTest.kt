@@ -56,4 +56,52 @@ class SessionPlanTest {
         assertFalse(staged.fromMemory, "a lens hides nothing")
         assertNull(staged.studySeconds)
     }
+
+    // ---- Kept by what a plan is, not only its name ----
+
+    /** A staged study of its own: notan, edge, then the picture, its shares adjusted. */
+    private val mine = SessionPlan(
+        "Staged · mine",
+        listOf(
+            RampStep(300, 2, listOf(PosePhase(120, Showing.Through(ViewMode.NOTAN)), PosePhase(80, Showing.Through(ViewMode.EDGE)), PosePhase(100, Showing.Picture))),
+            RampStep(60, 1),
+        ),
+    )
+
+    @Test
+    fun aPlanIsKeptAsTextAndReadBackAsItWas() {
+        (SessionPlans.ALL + mine).forEach { plan -> assertEquals(plan, PlanText.parse(PlanText.of(plan)), plan.name) }
+        assertEquals("60x4=20 picture,40 away;120x3=40 picture,80 away;240x2=80 picture,160 away|From memory", PlanText.of(SessionPlans.FROM_MEMORY))
+    }
+
+    @Test
+    fun textThatSaysNoPlanIsNone() {
+        listOf(
+            "",
+            "garbage",
+            "60x4",
+            "|no legs",
+            "60x4=10 picture|phases short of the pose",
+            "60x4=60 BLURRED|a lens there is not",
+            "60y4|no times sign",
+        ).forEach { assertNull(PlanText.parse(it), it) }
+    }
+
+    @Test
+    fun aBuiltInIsFoundByItsNameAndAPlanOfItsOwnByItsText() {
+        val olderMemory = SessionPlan("From memory", listOf(RampStep.memory(30, 2, study = 10)))
+        assertEquals(SessionPlans.FROM_MEMORY, SessionPlans.resolve("From memory", PlanText.of(olderMemory)), "a built-in as this version has it")
+        assertEquals(SessionPlans.FROM_MEMORY, SessionPlans.resolve(null, PlanText.of(olderMemory)), "named in the text alone, too")
+        assertEquals(SessionPlans.CLASSIC_GESTURE, SessionPlans.resolve("Classic gesture", null), "kept before there was text")
+        assertEquals(mine, SessionPlans.resolve(mine.name, PlanText.of(mine)), "its own, by what it says")
+        assertNull(SessionPlans.resolve("Gone", null), "a name of no plan, and nothing more")
+        assertNull(SessionPlans.resolve(null, null))
+    }
+
+    @Test
+    fun aPlanKnowsWhenItsPosesGoThroughLensesOfTheirOwn() {
+        assertTrue(mine.hasLensPhases)
+        assertFalse(SessionPlans.FROM_MEMORY.hasLensPhases, "hiding the picture is not a lens")
+        assertFalse(SessionPlans.CLASSIC_GESTURE.hasLensPhases)
+    }
 }

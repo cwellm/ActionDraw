@@ -12,7 +12,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import de.creaflect.actiondraw.FileLib
 import de.creaflect.actiondraw.GridMode
+import de.creaflect.actiondraw.PlanText
+import de.creaflect.actiondraw.PosePhase
+import de.creaflect.actiondraw.RampStep
+import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionSetup
+import de.creaflect.actiondraw.Showing
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.board.ui.BoardDialogs
 import de.creaflect.actiondraw.board.ui.BoardScreen
@@ -256,5 +261,20 @@ class BoardChromeTest {
         state.saveLink(null, "https://example.com/wings", "Wings")
         state.openLink(state.board!!.items.filterIsInstance<LinkItem>().single())
         assertEquals(listOf("https://example.com/wings"), opened)
+    }
+
+    @Test
+    fun theSessionDialogKeepsWhatItDoesNotSet() {
+        val (state, _) = shownBoard()
+        val mine = SessionPlan("Staged · mine", listOf(RampStep(10, 1, listOf(PosePhase(5, Showing.Through(ViewMode.NOTAN)), PosePhase(5, Showing.Picture)))))
+        state.saveRecipe(SessionRecipe(plan = mine.name, intervalSeconds = 60, temperature = 0.5f, planText = PlanText.of(mine)))
+        state.openEditor(BoardEditor.EditSession)
+        rule.waitForIdle()
+
+        rule.onNodeWithText("Staged · mine").assertIsDisplayed() // the board's own plan, offered beside the built-in ones
+        rule.onNodeWithTag("recipe-save").performClick()
+        rule.waitForIdle()
+        assertEquals(PlanText.of(mine), state.recipe?.planText, "its own plan kept as it is")
+        assertEquals(0.5f, state.recipe?.temperature, "and the light it was drawn under, which the dialog does not set")
     }
 }

@@ -3,8 +3,12 @@ package de.creaflect.actiondraw.board
 import de.creaflect.actiondraw.FileLib
 import de.creaflect.actiondraw.GridMode
 import de.creaflect.actiondraw.Lib
+import de.creaflect.actiondraw.PosePhase
+import de.creaflect.actiondraw.RampStep
+import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.SessionSetup
+import de.creaflect.actiondraw.Showing
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.platform.SystemClipboard
 import java.awt.image.BufferedImage
@@ -532,6 +536,20 @@ class BoardStateTest {
         assertEquals(SessionPlans.ALL.first().name, recipe.plan)
         assertEquals("SQUINT", recipe.viewMode)
         assertEquals("PHI", recipe.grid)
+    }
+
+    @Test
+    fun aBoardKeepsAPlanOfItsOwnAsItIs() {
+        val state = newState()
+        boardWithThreeImages(state)
+        val mine = SessionPlan("Staged · mine", listOf(RampStep(10, 2, listOf(PosePhase(4, Showing.Through(ViewMode.NOTAN)), PosePhase(6, Showing.Picture)))))
+        host.setup = SessionSetup(mine, 120, true, ViewMode.NONE, GridMode.OFF)
+        state.rememberCurrentSetup()
+
+        val reopened = newState()
+        reopened.openBoard(state.root!!)
+        reopened.drawGroup(null)
+        assertEquals(mine, host.lastSetup!!.plan, "not only its name: what it is")
     }
 
     @Test

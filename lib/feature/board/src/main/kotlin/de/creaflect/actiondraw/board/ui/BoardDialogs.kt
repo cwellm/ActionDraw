@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.creaflect.actiondraw.GridMode
+import de.creaflect.actiondraw.PlanText
 import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.board.BoardEditor
@@ -196,9 +197,11 @@ private fun SessionRecipeDialog(state: BoardState) {
             color = MaterialTheme.colors.onSurface.copy(alpha = 0.7f),
         )
 
+        // A plan of the board's own (kept by its text) is offered beside the built-in ones, so saving does not lose it.
+        val own = stored?.takeIf { s -> SessionPlans.ALL.none { it.name == s.plan } }?.let { SessionPlans.resolve(it.plan, it.planText) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             SelectChip("Fixed time", plan == null) { plan = null }
-            SessionPlans.ALL.forEach { p -> SelectChip(p.name, plan == p.name) { plan = p.name } }
+            (SessionPlans.ALL + listOfNotNull(own)).forEach { p -> SelectChip(p.name, plan == p.name) { plan = p.name } }
         }
         if (plan == null) IntervalSelector(seconds = seconds, onChange = { seconds = it })
 
@@ -232,9 +235,11 @@ private fun SessionRecipeDialog(state: BoardState) {
                 Text("Use current")
             }
             Button(onClick = {
-                state.saveRecipe(SessionRecipe(plan, seconds, auto, view, grid))
+                // The temperature and a plan of the board's own are kept as they were; the dialog does not set them.
+                val text = SessionPlans.ALL.firstOrNull { it.name == plan }?.let(PlanText::of) ?: own?.takeIf { it.name == plan }?.let(PlanText::of)
+                state.saveRecipe(SessionRecipe(plan, seconds, auto, view, grid, stored?.temperature ?: 0f, text))
                 state.closeEditor()
-            }) { Text("Save") }
+            }, modifier = Modifier.testTag("recipe-save")) { Text("Save") }
         }
     }
 }
