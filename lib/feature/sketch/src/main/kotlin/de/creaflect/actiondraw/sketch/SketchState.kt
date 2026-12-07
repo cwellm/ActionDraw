@@ -620,6 +620,8 @@ class SketchState(
             file = json
             title = name
             notice = "Saved $name to ${dir.name}."
+            // Drawn over a picture: a drawing of it, kept beside it to compare (F10.4) — saved again, it takes its own place.
+            reference?.let { picture -> lib.attempts.add(picture, File(dir, "$name.png")) }
             version++
             null
         }.getOrElse { "Couldn't save: ${it.message}" }

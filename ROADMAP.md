@@ -971,25 +971,112 @@ one*, *How the rooms hand things over*) and the design canvas.
   the way back inside the window, the name keeping its room — and in `RoomScreenshotTest` at
   720 dp. Broken on purpose and seen red after a no-op control stayed green: 11 guards — the header never folding, no room kept for the name, the arrangements only measured found too, the semantics not following the fold, no fold at the width the app opens, no More at the narrowest; Open, a pin, the layout and the way on under their menus doing nothing, and the layout's menu named for none
 
-### ⬜ F10.2 Flicker (Wechselzeichnung)
-- Two or more pictures trade places at an interval (1 s by default, 0.25–5 s), as a hard cut or a
-  short cross-fade
-- From a board selection of two or more, or as a kind of ramp leg, so a plan can mix flicker with
-  ordinary poses
-- Variants: a picture and its mirror (asymmetry jumps out), a picture and its notan
+### ✅ F10.2 Flicker (Wechselzeichnung)
+- ✅ The picture and its partner trade places at an interval (2026-12-07): 1 s by default, 0.35–5 s
+  — not the 0.25 s first thought of, which is four swaps a second; under three, a flicker never
+  flashes — as a hard cut or a short cross-fade (`Showing.Flicker`, a kind of phase). The fade
+  keeps the frame before as it was last drawn and lets it go over the new one: two recorded
+  graphics layers taking turns (`crossfadeOnSwap`); under *Reduce motion* a fade is a cut
+- ✅ Two pictures a pose: the pose's picture and the next of the pool, both counted as drawn, the
+  pool moving on — and back — by two. From the picker's choice, or a board's selection when the
+  board's session is a flicker. A single picture trades places with its mirror
+- ✅ Variants: a picture and its mirror (asymmetry jumps out — the other way round from the
+  session's own mirroring), a picture and its notan (the session's own lens comes back after, and
+  a board remembers that one, never the notan frame)
+- ✅ The *Flicker* card is no longer *coming*: the *Flicker* plan (four poses of two minutes, two
+  of four), or a flicker of the person's own kept. As a kind of ramp leg, a plan can mix flicker
+  with ordinary poses: *Flicker warm-up*, four minute-long flickers, then three ordinary poses
+- ✅ On the timing panel: what it trades places with, how often, cut or fade (`FlickerEditor`); a
+  changed flicker is a plan of its own (`SessionPlans.withFlicker`, named by how it flickers), kept
+  for the next start and on a board, back to the built-in when set as it comes
+- ✅ In a pose: `↑` / `↓` a step faster or slower — the plan follows, kept as last set — and only
+  while the pose flickers; Space stops it on the frame that is up; `R` flags the picture that is
+  up; a pose past its time stops flickering, its own picture up. Under the ensō: *Flicker with the
+  next picture, every 1 s — ↑ faster · ↓ slower*
+- ✅ Tests: `FlickerTest` (11: pairs and the pool, mirror and notan, a single picture, redo, the
+  arrows, past its time, the card, the panel, swaps on their own and paused, the next picture on
+  screen, a cut and a fade read off the screen), `SessionPlanTest` (+3), `PracticeTest` (the card can
+  be chosen); drawn as `03d-practice-flicker`, `04f-session-flicker`, `04g-session-flicker-partner`.
+  28 guards broken on purpose and seen red after a no-op control
 
-### ⬜ F10.3 Staged studies — shaped from F+.4
-- The lens changes during the pose — notan for the masses, edge for the contour, then the full
-  picture — each stage a share of the pose
-- On the ramp-phase seam memory drawing opened (`studySeconds` becomes a list of phases)
-- The ensō shows the stages as gaps in its circle
+### ✅ F10.3 Staged studies — shaped from F+.4
+- ✅ The lens changes during the pose — notan for the masses, edge for the contour, then the full
+  picture — each stage a share of the pose (2026-12-07): the *Staged* card is no longer *coming*;
+  it chooses the *Staged studies* plan (`SessionPlans.STAGED`: a third each, over three poses of
+  three minutes and two of six), or keeps a staged plan of the person's own. Each stage shows the
+  picture through its own lens, *The picture* being none — so the last stage is the full picture
+  whatever lens the session started with, and the session's own comes back after
+- ✅ On the timing panel the stages replace *Start with a lens*: each stage's lens from all the
+  tray's lenses, its share moved in tenths (taken from the stage after it, never under a tenth), a
+  stage added — split off the last, so taking it out gives the share straight back — or taken
+  out, two to four (`reshare`, `relens`, `addStage`, `removeStage`). Changed stages are a plan of
+  their own (`SessionPlans.staged`, named by its stages), kept for the next start and on a board
+- ✅ In a pose: three seconds before a stage gives way the note under the ensō lights up in the
+  room's glow (`changeSoon`); as the next lens comes on the picture dips and comes back (not under
+  *Reduce motion*). `←` / `→` still go to the previous or next picture
+- ✅ Tests: `StagedStudyTest` (the editing rules, the card, a pose through its stages, the panel on
+  screen and the stages kept), `SessionPlanTest` (+3), `PracticeTest` (the card can be chosen),
+  `RoomScreenshotTest` (the picture darker during the dip than after it); drawn as
+  `03c-practice-staged`, `04d-session-phase-dip`, `04e-session-phase-back`. 19 guards broken on purpose and
+  seen red after a no-op control
+- ✅ Poses in phases (2026-12-06, `dev/feature-buildin`), the seam memory drawing opened: a ramp
+  step's `studySeconds` became a list of `PosePhase`s filling the pose, each showing the picture,
+  nothing (`Showing.Away`) or the picture through a lens (`Showing.Through`). Memory drawing is
+  two of them (`RampStep.memory`) and behaves as before; plans are stored by name, so no stored
+  file changes. In a session a phase's lens goes on as the phase begins and the session's own
+  comes back after — a lens picked within a phase stays until the next, a new pose starts its
+  phases afresh, and what a board remembers is the session's own lens, never a phase's. Tests:
+  `SessionPlanTest` (+3), `PosePhasesTest` (5), the memory tests carried over; 13 guards broken
+  on purpose and seen red after a no-op control. The flicker's second picture is a kind of phase
+  still to come (F10.2)
+- ✅ The ensō shows a pose's phases as gaps in its circle (2026-12-07): open where one phase gives
+  way to the next, the brush stopping short of each gap and going on after it, so what is to come
+  can be read ahead (`phaseBounds`, `ensoStretches`); under it the phase is named with the one to
+  come — *Notan — Edge in 12s*, the last *to the end* (`phaseNote`). Memory poses show their gap
+  too. A pose of one piece is drawn as before
+- ✅ The room tells a staged plan for what it is: `exerciseOf` reads a plan whose poses go through
+  lenses of their own as *Staged* (memory first); choosing action drawing or a lens study leaves
+  the stages behind. The card stays *coming* until Staged studies are built
+- ✅ A plan of its own is kept as it is (`PlanText`: its legs and phases as a line of text, its name
+  last): in the settings (`practicePlanText`) and in a board's recipe (`planText`, written only
+  when there is one, so other boards are written as they always were). A built-in is always
+  found by its name, as this version has it (`SessionPlans.resolve`). The board's session dialog
+  offers the board's own plan beside the built-in ones and keeps it, and no longer resets the
+  board's light (its temperature) on Save
+- ✅ Found on the way: since F12.4 the last session's plan was never kept — the first write of the
+  key took it straight out again (`setProperty` answers with the value before). Fixed, and the
+  quick-start test now checks the plan too
+- ✅ Tests: `EnsoPhasesTest` (the gaps on the drawn ensō, the geometry, the note, the exercise),
+  `SessionPlanTest` (+4), `SettingsTest`, `BoardStateTest`, `BoardChromeTest`, `StoredFormatTest`,
+  `QuickStartTest`; drawn as `04c-session-phases`. 19 guards broken on purpose and seen red after a no-op control
 
-### ⬜ F10.4 Compare — your drawings come back in, shaped from F+.3
-- `attempts: [{path, date, seconds}]` on an item, the files in `_drawings/`; a sketch saved from a
-  session becomes an attempt by itself
-- The attempt at 50 % over the reference (or the reference over it), aligned by two points; your
-  drawing mirrored; a flicker between the two (F10.2)
-- One subject's attempts over months as a row of prints
+### ✅ F10.4 Compare — your drawings come back in, shaped from F+.3
+- ✅ Settled with the person (2026-12-07): the drawings are kept **beside the picture**, and the
+  card does **both** — a beat at the end of each pose, and every summary offering them
+- ✅ Kept beside the picture, in its folder (`Attempts`, `FileAttempts`): `.actiondraw_attempts.json`
+  names each picture's drawings — dated, the time they took where known, the file they came from,
+  how they are lined up — and the drawings are copies in `_drawings/`, so they travel with the
+  folder, a drawing folder's or a board's alike (a board's own content search skips them). Not an
+  item's field: any room can add one knowing only the picture
+- ✅ Ways in: *Add my drawing…* on every session's summary (*Your drawings*: each picture drawn,
+  with the time spent on it) and at the end of every pose of the *Compare* plan (three of five
+  minutes, one of ten; `RampStep.compare`, `+compare` in a plan's text), which waits there for it,
+  the session paused while comparing; a sketch saved over a picture becomes an attempt by itself,
+  saved again it takes its own place; and the hand-off seam — Practice takes any picture handed to
+  it, *Compare*, so a board card, the Lens and a collage offer it, and Back goes
+  back there. From a board session's window it opens in that window
+- ✅ The attempt over the reference at a strength (50 % to start), or the reference over it; lined
+  up by two points — two clicked on the picture, the same two on the drawing, the drawing scaled,
+  turned and moved so they fall on each other (`placementOf`), kept with the drawing; the whole
+  mirrored; a flicker between the two. Keys: `↑` `↓` `S` `M` `F` `L` `Esc`
+- ✅ One subject's attempts over months as a row of prints beside it, oldest first in the file,
+  newest at the top: dated, timed, chosen with a click, taken away with ×
+- ✅ The *Compare* card is no longer *coming*: every card on the table is built
+- ✅ Tests: `CompareTest` (the geometry, the view's rules, the keys, the beat, the summary, the
+  hand-off, the overlay and lining up read off the screen), `FileAttemptsTest`, `SessionPlanTest`,
+  `SketchStateTest`, `RoomsTest` (the routes), `PracticeTest`; drawn as `03e-compare`. 19 guards broken on purpose and seen red after a no-op control. The
+  full run before merging (846 tests) found the route's first label, *Compare with my drawings*,
+  too long for a board card's ring and the Collage room's header; it is *Compare*
 
 ### 🔄 F10.5 Sketch — the picture underneath
 - 🔄 Any picture under the page (from a session, a card, a concept, a collage, a file) at a chosen
@@ -1798,13 +1885,9 @@ pictures again*: it is a quick way to choose, and then the pose.
 - ✅ Covered by `MemoryPoseTest` (the beats) and `MemoryVeilTest`, which asks the real screen
   whether the picture is drawn; all five behaviours were checked by reverting them
 
-### ⬜ F+.3 Your drawings come back in
-- ⬜ An item gains `attempts: [{path, date, seconds}]`, the files living in `_drawings/`
-- ⬜ Overlay compare (your attempt over the reference), mirroring your own drawing, and one
-  subject's progression over months
-- ⬜ The app has never seen anything actually drawn — all state so far is about the reference.
-  The biggest structural gap, and a real data-model change.
-- → Shaped further as **F10.4 Compare** in M9
+### ✅ F+.3 Your drawings come back in
+- ✅ Built as **F10.4 Compare** in M9: the attempts kept beside each picture rather than on a
+  board's item, overlay compare, mirroring, and one subject's drawings over months
 
 ### ⬜ F+.4 Staged studies
 - ⬜ The filter changes during a pose: Notan for the value masses, Edge for the contour, then

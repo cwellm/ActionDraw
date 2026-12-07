@@ -42,7 +42,7 @@ class MemoryVeilTest {
         }
         val state = PracticeState(FileLib(config))
         state.selectFolder(dir)
-        state.rampPlan = SessionPlan("Memory", listOf(RampStep(20, 2, studySeconds = 5)))
+        state.rampPlan = SessionPlan("Memory", listOf(RampStep.memory(20, 2, study = 5)))
         state.start()
         state.togglePause()
         return state

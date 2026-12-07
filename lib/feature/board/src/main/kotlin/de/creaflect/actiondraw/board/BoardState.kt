@@ -7,6 +7,7 @@ import de.creaflect.actiondraw.GridMode
 import de.creaflect.actiondraw.Home
 import de.creaflect.actiondraw.Lib
 import de.creaflect.actiondraw.LoadResult
+import de.creaflect.actiondraw.PlanText
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.SessionSetup
@@ -1912,7 +1913,7 @@ class BoardState(
             else -> null
         }
         return SessionSetup(
-            plan = SessionPlans.ALL.find { it.name == stored.plan },
+            plan = SessionPlans.resolve(stored.plan, stored.planText),
             intervalSeconds = stored.intervalSeconds,
             autoAdvance = stored.autoAdvance,
             viewMode = runCatching { ViewMode.valueOf(stored.viewMode) }.getOrDefault(ViewMode.NONE),
@@ -1934,6 +1935,7 @@ class BoardState(
                 viewMode = setup.viewMode.name,
                 grid = setup.gridMode.name,
                 temperature = setup.temperature,
+                planText = setup.plan?.let(PlanText::of),
             ),
         )
     }

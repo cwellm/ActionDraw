@@ -56,10 +56,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.creaflect.actiondraw.Partner
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
+import de.creaflect.actiondraw.Showing
+import de.creaflect.actiondraw.Stage
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.practice.PracticeState
 import de.creaflect.actiondraw.samePathAs
@@ -187,9 +190,15 @@ internal fun TimingPanel(state: PracticeState, modifier: Modifier) {
                 Text(exercise.verb, style = Design.hand.copy(fontSize = 22.sp), color = Room.PRACTICE.pigment.glow)
             }
             Overline("Timing")
+            val stages = SessionPlans.stagesOf(plan)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectChip("Fixed time", plan == null) { state.rampPlan = null }
-                SessionPlans.ALL.forEach { p -> SelectChip(p.name, plan == p) { state.rampPlan = p } }
+                // A plan of the person's own made from a built-in — stages, a flicker changed — keeps its chip lit.
+                SessionPlans.ALL.forEach { p ->
+                    SelectChip(p.name, plan == p || plan?.name?.substringBefore(" · ") == p.name, tag = "plan-" + p.name.lowercase().replace(' ', '-')) {
+                        state.rampPlan = p
+                    }
+                }
             }
             if (plan == null) {
                 IntervalSelector(seconds = state.intervalSeconds, onChange = { state.intervalSeconds = it })
@@ -204,10 +213,19 @@ internal fun TimingPanel(state: PracticeState, modifier: Modifier) {
                     )
                 }
             }
-            // Any exercise can start with a lens; a lens chosen makes it a lens study.
-            Overline("Start with a lens")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LENSES.forEach { (mode, name) -> LensChoice(mode, name, state.lens.viewMode == mode) { state.lens.viewMode = mode } }
+            val flicker = SessionPlans.flickerOf(plan)
+            if (flicker != null && plan != null) {
+                FlickerEditor(flicker) { how -> state.rampPlan = SessionPlans.withFlicker(plan, how) }
+            }
+            if (stages != null && plan != null) {
+                // A staged study's lenses are its stages': chosen here, each with its share of the pose.
+                StagesEditor(stages) { next -> state.rampPlan = SessionPlans.staged(next, SessionPlans.legsOf(plan)) }
+            } else {
+                // Any exercise can start with a lens; a lens chosen makes it a lens study.
+                Overline("Start with a lens")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LENSES.forEach { (mode, name) -> LensChoice(mode, name, state.lens.viewMode == mode) { state.lens.viewMode = mode } }
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = state.autoAdvance, onCheckedChange = { state.autoAdvance = it })
@@ -336,6 +354,104 @@ private fun SourcesMenu(state: PracticeState, expanded: Boolean, onDismiss: () -
             }
         }
     }
+}
+
+/**
+ * How a flicker goes (F10.2): what the picture trades places with — the next picture, its mirror,
+ * its notan — how often, from 0.35 s (never three swaps a second) to 5 s, and cut or faded.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlickerEditor(how: Showing.Flicker, onChange: (Showing.Flicker) -> Unit) {
+    Overline("Flicker")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("flicker")) {
+        Text("Trades places with", fontSize = 12.sp, color = Design.colors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Partner.entries.forEach { partner ->
+                SelectChip(partnerWords(partner).replaceFirstChar { it.uppercase() }, how.partner == partner, tag = "flicker-partner-" + partner.name.lowercase()) {
+                    onChange(how.copy(partner = partner))
+                }
+            }
+        }
+        Text("Every", fontSize = 12.sp, color = Design.colors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Showing.Flicker.STEPS_MS.forEach { ms ->
+                SelectChip(SessionPlans.seconds(ms), how.everyMs == ms, tag = "flicker-every-$ms") { onChange(how.copy(everyMs = ms)) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelectChip("Cut", !how.fade, tag = "flicker-cut") { onChange(how.copy(fade = false)) }
+            SelectChip("Fade", how.fade, tag = "flicker-fade") { onChange(how.copy(fade = true)) }
+        }
+    }
+}
+
+/**
+ * A staged study's stages, in order: each its lens — any of the tray's, or none, the picture itself
+ * — and its share of every pose, in tenths; one more, up to four, or one fewer, down to two.
+ */
+@Composable
+private fun StagesEditor(stages: List<Stage>, onChange: (List<Stage>) -> Unit) {
+    Overline("Stages")
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("stages")) {
+        stages.forEachIndexed { i, stage ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("stage-$i")) {
+                Text("${i + 1}", fontSize = 13.sp, color = Design.colors.muted, modifier = Modifier.width(14.dp))
+                StageLens(i, stage.lens) { onChange(relens(stages, i, it)) }
+                Spacer(Modifier.weight(1f))
+                StageButton("−", "stage-less-$i", "Less of the pose for stage ${i + 1}") { onChange(reshare(stages, i, -STAGE_STEP)) }
+                Text("${stage.percent} %", fontSize = 13.sp, color = Design.colors.text, modifier = Modifier.width(40.dp).testTag("stage-share-$i"))
+                StageButton("+", "stage-more-$i", "More of the pose for stage ${i + 1}") { onChange(reshare(stages, i, STAGE_STEP)) }
+                if (stages.size > 2) StageButton("×", "stage-remove-$i", "Take stage ${i + 1} out") { onChange(removeStage(stages, i)) }
+            }
+        }
+        if (stages.size < MOST_STAGES) {
+            TextButton(onClick = { onChange(addStage(stages)) }, modifier = Modifier.testTag("stage-add")) { Text("+ a stage") }
+        }
+    }
+}
+
+/** A stage's lens, chosen from a menu of the tray's lenses. */
+@Composable
+private fun StageLens(i: Int, lens: ViewMode, onChoose: (ViewMode) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .border(1.dp, Design.colors.line, RoundedCornerShape(6.dp))
+                .clickable(role = Role.Button, onClickLabel = "Choose stage ${i + 1}'s lens") { open = true }
+                .padding(horizontal = 10.dp, vertical = 4.dp)
+                .testTag("stage-lens-$i"),
+        ) {
+            Text(lensName(lens), fontSize = 14.sp, color = Design.colors.text)
+            Text("▾", fontSize = 11.sp, color = Design.colors.muted)
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            LENSES.forEach { (mode, _) ->
+                DropdownMenuItem(onClick = {
+                    open = false
+                    onChoose(mode)
+                }, modifier = Modifier.testTag("stage-lens-$i-" + mode.name.lowercase())) { Text(lensName(mode)) }
+            }
+        }
+    }
+}
+
+/** A small round button of the stages: a sign, and what it does said for a screen reader. */
+@Composable
+private fun StageButton(sign: String, tag: String, label: String, onClick: () -> Unit) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(26.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .border(1.dp, Design.colors.line, RoundedCornerShape(13.dp))
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .testTag(tag),
+    ) { Text(sign, fontSize = 14.sp, color = Design.colors.text) }
 }
 
 /** The ramp drawn as graphite bars, one per pose, each as tall as its pose is long; the first in cadmium. */

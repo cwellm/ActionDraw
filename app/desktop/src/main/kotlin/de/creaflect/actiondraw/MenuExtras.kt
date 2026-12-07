@@ -37,6 +37,7 @@ import de.creaflect.actiondraw.board.ui.BoardHotkeys
 import de.creaflect.actiondraw.collage.ui.CollageHotkeys
 import de.creaflect.actiondraw.lens.ui.LensRoomHotkeys
 import de.creaflect.actiondraw.sketch.SketchHotkeys
+import de.creaflect.actiondraw.ui.CompareHotkeys
 import de.creaflect.actiondraw.ui.Design
 import de.creaflect.actiondraw.ui.HotkeysSheet
 import de.creaflect.actiondraw.ui.Lift
@@ -259,5 +260,6 @@ object Hotkeys {
         SketchHotkeys.TITLE to SketchHotkeys.ROWS,
         LensRoomHotkeys.TITLE to LensRoomHotkeys.ROWS,
         CollageHotkeys.TITLE to CollageHotkeys.ROWS,
+        CompareHotkeys.TITLE to CompareHotkeys.ROWS,
     )
 }

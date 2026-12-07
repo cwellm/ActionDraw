@@ -60,7 +60,7 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
 
 ### Sessions & timing
 - The palette's **Practice** well opens the room: choose an exercise from the cards (*Action
-  drawing*, *Lens studies*, *From memory*), the timing beside them — a ramp is drawn as one bar
+  drawing*, *Lens studies*, *From memory*, *Flicker*, *Staged*, *Compare*), the timing beside them — a ramp is drawn as one bar
   per pose — and **Start**. In a pose the picture has the room: the **ensō** over its corner
   closes as the time runs out (a click on it pauses, and paused, the time per picture can be set);
   **Stop** and what is running sit at the top left; under the ensō, ‹ › and round buttons
@@ -89,6 +89,43 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   you missed — that comparison is the point, so a memory pose waits for you rather than advancing
   on its own. `H` peeks while it is hidden, and covers an ordinary reference so any picture can be
   worked this way.
+- **Compare** — your drawing laid over its picture, which is how proportion errors are found:
+  - **Your drawings are kept beside the picture**, in its folder — `.actiondraw_attempts.json` and
+    copies in `_drawings/` — whether it is a drawing folder's or a board's, so they travel with it.
+    Each is dated, with the time it took where that is known.
+  - **Ways in**: *Add my drawing…* (a photo of the paper, a scan, a page from another program) on
+    every session's summary — *Your drawings*, each picture drawn with *Add mine…* and *Compare* —
+    and at the end of every pose of the *Compare* card's plan (three of five minutes, one of ten),
+    which waits there for it. A sketch saved over a picture is a drawing of it by itself; saved
+    again, it takes its own place. From any other room — a board card, the Lens, a collage —
+    *Compare* opens it, and Back returns there.
+  - **Comparing**: the drawing over the picture or the picture over the drawing, at a strength
+    (`↑` / `↓`, `S` swaps); **lined up by two points** — two on the picture, the same two on the
+    drawing, kept with the drawing (`L`); the whole **mirrored** (`M`); a **flicker** between the
+    two (`F`); and every drawing of the picture, oldest first, to choose from or take away — one
+    subject over months.
+- **Flicker** (the *Flicker* card, the *Flicker* plan): the picture and its partner trade places —
+  the next picture (two pictures a pose, both counted as drawn, the pool moving on by two), the
+  picture's own mirror, or its notan — every second by default, as a hard cut or a short fade. Draw
+  what stays. On the timing panel: what it trades places with, how often (0.35 s to 5 s — never
+  three swaps a second), cut or fade. In a pose `↑` / `↓` make it a step faster or slower, kept for
+  next time; Space stops it on the frame that is up; `R` flags the picture that is up. A single
+  picture trades places with its mirror. *Flicker warm-up* mixes four minute-long flickers with
+  three ordinary poses. Under *Reduce motion* a fade is a cut.
+- **Staged studies** (the *Staged* card, the *Staged studies* plan): one pose in stages — notan for
+  the masses, edge for the contour, then the full picture — a third of the pose each, over three
+  poses of three minutes and two of six. On the timing panel each stage's lens is chosen from all
+  the lenses (*The picture* is none), its share moved in tenths (`−` / `+`, taken from the stage
+  after it), a stage added (split off the last) or taken out, two to four. Three seconds before a
+  stage gives way the note under the ensō lights up, and the picture dips and comes back as the
+  next lens comes on (not under *Reduce motion*). Stages of your own are kept as they are, for the
+  next start and on a board. `←` / `→` still go to the previous or next picture.
+- **Poses in phases**: a pose can run in phases — the picture, nothing (memory drawing's study
+  and drawing beats are two), or the picture through a lens of its own. The ensō is open where one
+  phase gives way to the next, so what is coming can be read ahead, and under it the phase is
+  named with the one to come (*Notan — Edge in 12s*). A lens picked during a phase stays until the
+  next; your own lens comes back after. A plan of your own is kept as it is — in the settings and
+  in a board's session — not only by its name.
 
 ### Reference views & filters
 - **View modes** (mutually exclusive; number row `1`–`9`): None, **Black & white**,
@@ -553,6 +590,7 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 | `Space` | play / pause — whichever button was clicked last |
 | `T` | the picture's whole time again, still running (paused, it stays paused) |
 | `←` / `→` | previous / next image |
+| `↑` / `↓` | a flicker a step faster / slower |
 | `1`–`9` | view mode (None … Notan) |
 | `N` | Notan view |
 | `,` / `.` / `0` | cooler light · warmer light · neutral |

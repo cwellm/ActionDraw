@@ -344,6 +344,28 @@ class SketchStateTest {
     }
 
     @Test
+    fun aSketchSavedOverAPictureIsADrawingOfItKeptBesideIt() {
+        val picture = File(boardDir, "pose.png")
+        javax.imageio.ImageIO.write(java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", picture)
+        val state = ready()
+        state.sketchOver(picture)
+        state.mouseLine(100f)
+        assertNull(state.saveAs("Over the pose"))
+        val kept = FileLib(config).attempts.of(picture)
+        assertEquals(1, kept.size, "a drawing of the picture (F10.4)")
+        assertEquals(File(boardDir, "_drawings"), kept.single().drawing.parentFile, "kept beside it")
+
+        state.mouseLine(150f)
+        assertNull(state.save())
+        assertEquals(1, FileLib(config).attempts.of(picture).size, "saved again: it takes its own place")
+
+        val plain = ready()
+        plain.mouseLine(100f)
+        assertNull(plain.saveAs("Of nothing"))
+        assertEquals(1, FileLib(config).attempts.of(picture).size, "a sketch over no picture is nobody's drawing")
+    }
+
+    @Test
     fun saveAsRefusesToOverwriteAnotherSketch() {
         val state = ready()
         state.mouseLine(100f)

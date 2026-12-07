@@ -5,14 +5,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.creaflect.actiondraw.DrawingSource
 import de.creaflect.actiondraw.Lib
+import de.creaflect.actiondraw.Partner
+import de.creaflect.actiondraw.PhaseNow
+import de.creaflect.actiondraw.PosePhase
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
+import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.SessionSetup
+import de.creaflect.actiondraw.Showing
+import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.board.BoardRef
 import de.creaflect.actiondraw.board.BoardSource
 import de.creaflect.actiondraw.handoff.Handed
 import de.creaflect.actiondraw.handoff.Handoff
+import de.creaflect.actiondraw.handoff.Receiver
 import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.image.Pictures
 import de.creaflect.actiondraw.image.relKey
@@ -40,7 +47,9 @@ class PracticeState(
     val dialogs: FileDialogs = FileDialogs.None,
     private val boards: BoardSource = BoardSource.None,
     private val handoff: Handoff = Handoff.None,
-) {
+    /** Where Back from a comparison another room opened goes: back to that room. */
+    private val leave: () -> Unit = {},
+) : Receiver {
     /** Where the room's pictures come from, decoded for the session. */
     val pictures: Pictures get() = lib.pictures
 
@@ -162,30 +171,169 @@ class PracticeState(
     val overtimeSeconds: Int
         get() = (elapsedSeconds - currentIntervalSeconds).coerceAtLeast(0)
 
-    // ---- Memory drawing ----
+    // ---- Poses in phases ----
     //
-    // A memory pose runs in three beats: you study the reference, it goes away while you draw,
-    // and at the end it comes back so you can see what you missed. Nothing here is stored — the
-    // beat follows from the pose's own clock.
+    // A pose can run in phases, each showing the picture, nothing, or the picture through a lens
+    // (`RampStep.phases`). Memory drawing is one: you study the reference, it goes away while you
+    // draw, and at the end it comes back so you can see what you missed. Nothing here is stored —
+    // the phase follows from the pose's own clock.
 
-    /** How long the reference stays up on this pose, or null on an ordinary one. */
+    /** The phase of the pose on screen and how long it has left; null for a pose of one piece, or its time up. */
+    val currentPhase: PhaseNow? get() = currentStep?.phaseAt(elapsedSeconds)
+
+    /** The phases of the pose on screen — none for a pose of one piece: what the ensō marks. */
+    val posePhases: List<PosePhase> get() = currentStep?.phases.orEmpty()
+
+    /** How long the reference stays up on this pose before it first goes away, or null when it never does. */
     val currentStudySeconds: Int? get() = currentStep?.studySeconds
 
-    val isMemoryPose: Boolean get() = currentStudySeconds != null
+    val isMemoryPose: Boolean get() = currentStep?.fromMemory == true
 
-    /** Counts down to the moment the reference vanishes, so it is never a jump scare. */
+    /** Counts down to the moment the reference next goes away, so it is never a jump scare; 0 while it is away, or once it never will be again. */
     val studyRemainingSeconds: Int
-        get() = ((currentStudySeconds ?: 0) - elapsedSeconds).coerceAtLeast(0)
+        get() {
+            var start = 0
+            currentStep?.phases?.forEach { phase ->
+                if (phase.showing == Showing.Away && start >= elapsedSeconds) return start - elapsedSeconds
+                start += phase.seconds
+            }
+            return 0
+        }
 
     /** The drawing time is up and the reference is back: the beat for comparing what you made. */
     val comparing: Boolean get() = isMemoryPose && elapsedSeconds >= currentIntervalSeconds
 
-    /** What the pose itself would do — hide the reference for the drawing beat. */
-    private val hiddenByPose: Boolean
-        get() {
-            val study = currentStudySeconds ?: return false
-            return elapsedSeconds >= study && elapsedSeconds < currentIntervalSeconds
+    /** What the pose itself would do — hide the reference while a phase shows nothing. */
+    private val hiddenByPose: Boolean get() = currentPhase?.phase?.showing == Showing.Away
+
+    /** The session's own lens while a phase shows the picture through another; null while none does. */
+    private var ownLens: ViewMode? = null
+
+    /** The phase the lens was last set for: a lens picked within a phase stays until the next one. */
+    private var lensPhase = NEW_POSE
+
+    /** A pose begins — the first, the next, again from the top: its phases set the lens afresh. */
+    private fun newPose() {
+        lensPhase = NEW_POSE
+        followPhase()
+    }
+
+    /**
+     * A phase that shows the picture through a lens puts that lens on as it begins; any other
+     * phase — or none — gives the session its own lens back.
+     */
+    private fun followPhase() {
+        val now = currentPhase
+        val at = now?.index ?: NO_PHASE
+        if (at == lensPhase) return
+        lensPhase = at
+        // A new phase, or a new pose: a flicker starts again from the pose's own picture.
+        leaveFlicker()
+        val wanted = (now?.phase?.showing as? Showing.Through)?.lens
+        if (wanted == null) {
+            ownLensBack()
+        } else {
+            if (ownLens == null) ownLens = lens.viewMode
+            lens.viewMode = wanted
         }
+    }
+
+    private fun ownLensBack() {
+        ownLens?.let { lens.viewMode = it }
+        ownLens = null
+    }
+
+    // ---- A flicker (F10.2): the picture and its partner trading places ----
+
+    /**
+     * How the pose on screen flickers, or null when it does not. Where the pool holds one picture
+     * there is no next to trade places with: it trades places with its own mirror.
+     */
+    val flicker: Showing.Flicker?
+        get() = poseFlicker?.takeIf { currentPhase?.phase?.showing is Showing.Flicker }
+
+    /**
+     * How the pose flickers, whatever its clock says — so a pose whose time is up is still the
+     * flicker of two it was, for what is seen and how far the pool moves on.
+     */
+    private val poseFlicker: Showing.Flicker?
+        get() = currentStep?.phases?.firstNotNullOfOrNull { it.showing as? Showing.Flicker }
+            ?.let { if (it.partner == Partner.NEXT && pool.size < 2) it.copy(partner = Partner.MIRROR) else it }
+
+    /** Whether the flicker's second frame is up: the next picture, the mirror, the notan. */
+    var partnerShown by mutableStateOf(false)
+        private set
+
+    /** How often the frames have traded places: what a cross-fade starts from. */
+    var swaps by mutableStateOf(0)
+        private set
+
+    /** The picture a flicker of two pictures trades places with: the next of the pool. */
+    val partnerImage: File?
+        get() = poseFlicker?.takeIf { it.partner == Partner.NEXT }?.let { pool.getOrNull((index + 1) % pool.size) }
+
+    /** The picture on screen: the pose's own, or — its turn — the next one it trades places with. */
+    val shownImage: File? get() = (if (partnerShown) partnerImage else null) ?: currentImage
+
+    /** The session's own mirroring while a flicker shows the picture mirrored; null while none does. */
+    private var ownMirror: Boolean? = null
+
+    /** The frames trade places: every [Showing.Flicker.everyMs] while a flickering pose runs, not paused. */
+    fun swap() {
+        val how = flicker ?: return
+        partnerShown = !partnerShown
+        swaps++
+        when (how.partner) {
+            Partner.NEXT -> Unit
+            Partner.MIRROR -> mirrored(partnerShown)
+            Partner.NOTAN -> if (partnerShown) {
+                if (ownLens == null) ownLens = lens.viewMode
+                lens.viewMode = ViewMode.NOTAN
+            } else {
+                ownLensBack()
+            }
+        }
+    }
+
+    private fun mirrored(on: Boolean) {
+        if (on) {
+            val own = ownMirror ?: lens.mirror.also { ownMirror = it }
+            lens.mirror = !own
+        } else {
+            ownMirror?.let { lens.mirror = it }
+            ownMirror = null
+        }
+    }
+
+    /**
+     * The pose's own picture up again, mirrored as the session has it. A notan frame's lens is
+     * given back by whoever calls this: the next phase's lens, or the session's own.
+     */
+    private fun leaveFlicker() {
+        partnerShown = false
+        mirrored(false)
+    }
+
+    /** `↑`: the flicker a step faster — the plan follows, kept as last set. False where nothing flickers. */
+    fun flickerFaster(): Boolean = stepFlicker(-1)
+
+    /** `↓`: the flicker a step slower. */
+    fun flickerSlower(): Boolean = stepFlicker(1)
+
+    private fun stepFlicker(by: Int): Boolean {
+        val plan = rampPlan ?: return false
+        val how = SessionPlans.flickerOf(plan) ?: return false
+        if (currentPhase?.phase?.showing !is Showing.Flicker) return false
+        val steps = Showing.Flicker.STEPS_MS
+        val at = steps.indexOfFirst { it >= how.everyMs }.takeIf { it >= 0 } ?: steps.lastIndex
+        val next = steps.getOrNull(at + by) ?: return true
+        rampPlan = SessionPlans.withFlicker(plan, how.copy(everyMs = next))
+        if (!sessionFromBoard) lib.preferences.setPracticeSetup(currentSetup())
+        return true
+    }
+
+    /** Whether the pose flickers with the next picture: then it takes two pictures of the pool. */
+    private fun posePairs(): Boolean = poseFlicker?.partner == Partner.NEXT
 
     /**
      * `H` flips whatever the pose would show: a peek while drawing from memory, and cover on an
@@ -226,11 +374,11 @@ class PracticeState(
     val selectedCount: Int get() = candidates.size
     val unseenCount: Int get() = candidates.count { !isSeen(it) }
 
-    /** Whether the current image is flagged for redo (reads [redoTick] so the control recomposes). */
+    /** Whether the picture on screen is flagged for redo (reads [redoTick] so the control recomposes). */
     val isCurrentRedo: Boolean
         get() {
             redoTick // snapshot read: recompose when flags change
-            return currentImage?.let(::isRedo) ?: false
+            return shownImage?.let(::isRedo) ?: false
         }
 
     // ---- Seen and redo, kept with each source ----
@@ -256,6 +404,74 @@ class PracticeState(
     private fun forgetWhatWasRead() {
         seenIn.clear()
         redoIn.clear()
+    }
+
+    // ---- Your drawings (F10.4): brought in, and laid over their pictures ----
+
+    /** The pictures drawn this session, in order, each with the seconds spent on it: what the summary offers to compare. */
+    var drawnThisSession by mutableStateOf<List<Pair<File, Int>>>(emptyList())
+        private set
+
+    /** The pose's time is up and it ends with the person's drawing: the beat for bringing it in. */
+    val compareBeat: Boolean get() = currentStep?.compare == true && elapsedSeconds >= currentIntervalSeconds
+
+    /** The comparison open — a drawing over its picture — or null while there is none. */
+    var compareView by mutableStateOf<CompareView?>(null)
+        private set
+
+    /** The page a comparison was opened from, whether from another room, whether in a board session's window: where it closes to. */
+    private var compareFrom = PracticePage.Menu
+    private var compareFromElsewhere = false
+    private var compareInWindow = false
+
+    /** The drawings of [picture] kept so far: how many there are to compare. */
+    fun drawingsOf(picture: File): Int = lib.attempts.of(picture).size
+
+    /** Opens the comparison for [picture]; a session waits for it, paused. */
+    fun openCompare(picture: File) {
+        // From a board session's window it opens there; from anywhere else, in the room.
+        compareInWindow = windowPage != null && !compareFromElsewhere
+        val from = if (compareInWindow) windowPage!! else page
+        if (from != PracticePage.Compare) compareFrom = from
+        if (from == PracticePage.Session) isPaused = true
+        compareView = CompareView(picture, lib.attempts)
+        if (compareInWindow) windowPage = PracticePage.Compare else page = PracticePage.Compare
+    }
+
+    /** Back from the comparison: to where it was opened — the session, the summary — or the room that opened it. */
+    fun closeCompare() {
+        compareView = null
+        if (compareInWindow) windowPage = compareFrom else page = compareFrom
+        compareInWindow = false
+        if (compareFromElsewhere) {
+            compareFromElsewhere = false
+            leave()
+        }
+    }
+
+    /**
+     * Asks for the person's drawing of [picture] — a photo of the paper, a scan, a page from
+     * another program — keeps it beside the picture, and opens the comparison with it laid over.
+     * [seconds] is how long it took, where that is known. False when none was chosen or kept.
+     */
+    fun addDrawing(picture: File, seconds: Int? = drawnThisSession.lastOrNull { it.first == picture }?.second): Boolean {
+        val drawing = dialogs.chooseFile(picture.parentFile, "Your drawing of ${picture.nameWithoutExtension}", "Pictures", lib.pictures::isPicture)
+            ?: return false
+        lib.attempts.add(picture, drawing, seconds) ?: return false
+        openCompare(picture)
+        return true
+    }
+
+    // ---- Taken from the other rooms (the hand-off seam): a picture, to compare with the drawings of it ----
+
+    override val room: Room get() = Room.PRACTICE
+
+    override fun offer(what: Handed): String? = (what as? Handed.Picture)?.let { "Compare" }
+
+    override fun take(what: Handed) {
+        val picture = (what as? Handed.Picture)?.file ?: return
+        compareFromElsewhere = true
+        openCompare(picture)
     }
 
     // ---- Board-session bookkeeping ----
@@ -527,7 +743,7 @@ class PracticeState(
 
     /** The current settings, so a board can remember exactly what is on screen. */
     fun currentSetup(): SessionSetup =
-        SessionSetup(rampPlan, intervalSeconds, autoAdvance, lens.viewMode, lens.gridMode, lens.temperature)
+        SessionSetup(rampPlan, intervalSeconds, autoAdvance, ownLens ?: lens.viewMode, lens.gridMode, lens.temperature)
 
     /** Files of this session's pool that are flagged for redo — what the summary offers to pin. */
     val sessionFlaggedFiles: List<File>
@@ -546,6 +762,7 @@ class PracticeState(
     private var flaggedAtStart: Set<String> = emptySet()
 
     private fun beginSession() {
+        drawnThisSession = emptyList()
         flaggedAtStart = allImages.filter(::isRedo).mapTo(mutableSetOf()) { it.absolutePath }
         rebuildPool()
         index = 0
@@ -555,6 +772,7 @@ class PracticeState(
         sessionPoses = if (pool.isEmpty()) 0 else 1
         sessionSeconds = 0
         redoTick++
+        newPose()
     }
 
     /** pool = redo-flagged first, then unseen — each group shuffled. If nothing is left, reshuffle. */
@@ -591,6 +809,7 @@ class PracticeState(
     fun clockFromTheTop() {
         elapsedSeconds = 0
         clockStarts += 1
+        newPose()
     }
 
     fun togglePause() {
@@ -602,6 +821,7 @@ class PracticeState(
 
     private fun endSession(completed: Boolean) {
         markCurrentSeen()
+        leavePhases()
         lastSessionPoses = sessionPoses
         lastSessionSeconds = sessionSeconds
         lastSessionCompleted = completed
@@ -625,6 +845,7 @@ class PracticeState(
     /** The session window was closed (X): abort the drawing and return to the board. */
     fun abortBoardSession() {
         if (windowPage == PracticePage.Session) markCurrentSeen()
+        leavePhases()
         restorePractice()
         windowPage = null
     }
@@ -635,14 +856,14 @@ class PracticeState(
     }
 
     /** Where the picture on screen can be taken: into Sketch, into the Lens… */
-    fun routes(): List<Route> = currentImage?.let { handoff.routes(Handed.Picture(it), Room.PRACTICE) }.orEmpty()
+    fun routes(): List<Route> = shownImage?.let { handoff.routes(Handed.Picture(it), Room.PRACTICE) }.orEmpty()
 
     /**
      * Takes the picture on screen into [to]'s room; the session waits, paused, and Back from there
      * returns to it.
      */
     fun handOff(to: Room) {
-        val picture = currentImage ?: return
+        val picture = shownImage ?: return
         isPaused = true
         handoff.send(Handed.Picture(picture), to)
     }
@@ -661,9 +882,9 @@ class PracticeState(
         sessionRoot = null
     }
 
-    /** Flag/unflag the current image for redo; persisted immediately, in its source's folder. */
+    /** Flag/unflag the picture on screen for redo — in a flicker, whichever is up; kept at once, in its source's folder. */
     fun toggleRedoCurrent() {
-        val picture = currentImage ?: return
+        val picture = shownImage ?: return
         val root = rootOf(picture) ?: return
         val redo = redoOf(root)
         val k = key(picture)
@@ -672,8 +893,15 @@ class PracticeState(
         redoTick++
     }
 
+    /** The pose's picture drawn — and in a flicker of two, the one it traded places with too. */
     private fun markCurrentSeen() {
-        val picture = currentImage ?: return
+        currentImage?.let(::markSeen)
+        if (posePairs()) partnerImage?.let(::markSeen)
+    }
+
+    private fun markSeen(picture: File) {
+        // Drawn this session, for the summary to offer: once, with the time spent on it last.
+        drawnThisSession = drawnThisSession.filterNot { it.first == picture } + (picture to elapsedSeconds)
         val root = rootOf(picture) ?: return
         val k = key(picture)
         val seen = seenOf(root)
@@ -688,17 +916,19 @@ class PracticeState(
         }
     }
 
-    private fun advanceImage() {
-        if (index + 1 >= pool.size) {
+    /** On by [step] pictures — two after a flicker of two — or, every one shown, a new cycle. */
+    private fun advanceImage(step: Int) {
+        if (index + step >= pool.size) {
             // All candidates have now been shown -> forget their seen state and start a new cycle.
             pool = startFreshCycle(candidates)
             index = 0
         } else {
-            index += 1
+            index += step
         }
     }
 
     fun next() {
+        val step = if (posePairs()) 2 else 1
         markCurrentSeen()
         if (isRamp) {
             rampPose += 1
@@ -707,19 +937,29 @@ class PracticeState(
                 return
             }
         }
-        advanceImage()
+        advanceImage(step)
         sessionPoses += 1
         elapsedSeconds = 0
         isPaused = false
         referenceFlipped = false
+        newPose()
     }
 
     fun previous() {
         if (isRamp && rampPose > 0) rampPose -= 1
-        index = (index - 1).coerceAtLeast(0)
+        // Back by the pose stepped back to: two pictures where it was a flicker of two.
+        index = (index - if (posePairs()) 2 else 1).coerceAtLeast(0)
         elapsedSeconds = 0
         isPaused = false
         referenceFlipped = false
+        newPose()
+    }
+
+    /** The session is over: whatever lens a phase put on, the session's own is back. */
+    private fun leavePhases() {
+        leaveFlicker()
+        ownLensBack()
+        lensPhase = NEW_POSE
     }
 
     /** Called once per second by the session timer (only while running). */
@@ -728,11 +968,19 @@ class PracticeState(
         sessionSeconds += 1
         // A memory pose never advances on its own: at the end the reference comes back and waits
         // for you, because a comparison you get no time to make is no comparison at all.
-        if (autoAdvance && !isMemoryPose && elapsedSeconds >= currentIntervalSeconds) {
+        // Nor does a pose that ends with the drawing: it waits for it to be brought in.
+        if (autoAdvance && !isMemoryPose && currentStep?.compare != true && elapsedSeconds >= currentIntervalSeconds) {
             next()
         }
+        followPhase()
     }
 }
+
+/** [PracticeState]'s lens has not been set for any phase of the pose yet. */
+private const val NEW_POSE = -2
+
+/** The pose is past its phases, or has none. */
+private const val NO_PHASE = -1
 
 /**
  * The pictures of one source that is on, as the picker shows them: under the source's [name];
@@ -753,6 +1001,9 @@ enum class PracticePage {
 
     /** What a session came to. */
     Summary,
+
+    /** The person's drawing laid over its picture (F10.4). */
+    Compare,
 }
 
 /**

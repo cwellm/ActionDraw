@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -28,11 +29,13 @@ import de.creaflect.actiondraw.collage.Tool
 import de.creaflect.actiondraw.lens.LensLayout
 import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.ui.Atelier
+import de.creaflect.actiondraw.ui.Exercise
 import de.creaflect.actiondraw.ui.Form
 import de.creaflect.actiondraw.ui.LocalDrawnOnProcessor
 import de.creaflect.actiondraw.ui.Optic
 import de.creaflect.actiondraw.ui.PalettePencil
 import de.creaflect.actiondraw.ui.ProvideAtelier
+import de.creaflect.actiondraw.ui.chooseExercise
 import de.creaflect.sketch.Lead
 import de.creaflect.sketch.PageSize
 import org.jetbrains.skia.EncodedImageFormat
@@ -137,6 +140,14 @@ class RoomScreenshotTest {
         if (room != null) onNodeWithTag("room-line-${room.name.lowercase()}").assertExists("$name: the room's line")
     }
 
+    /** How bright the pose's picture is on screen, 0..1, the mean of its pixels. */
+    private fun ComposeUiTest.referenceBrightness(): Float {
+        val map = onNodeWithTag("reference").captureToImage().toPixelMap()
+        var sum = 0f
+        for (y in 0 until map.height step 4) for (x in 0 until map.width step 4) map[x, y].let { sum += (it.red + it.green + it.blue) / 3f }
+        return sum / (((map.height + 3) / 4) * ((map.width + 3) / 4))
+    }
+
     private fun window(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 1120, height = 770) { block() }
 
     @Test
@@ -183,6 +194,104 @@ class RoomScreenshotTest {
         world.practice.toggleChosen(File(poses, "pose0.png"))
         mainClock.advanceTimeBy(500)
         shoot("03a-quick-start", Room.PRACTICE)
+    }
+
+    @Test
+    fun theStagedStudyChosen() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        repeat(2) { picture(File(pictures, "pose$it.png")) }
+        world.practice.selectFolder(pictures)
+        world.practice.chooseExercise(Exercise.STAGED)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("stages").performScrollTo()
+        mainClock.advanceTimeBy(300)
+        shoot("03c-practice-staged", Room.PRACTICE)
+    }
+
+    @Test
+    fun theFlickerChosenAndRunning() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        picture(File(pictures, "pose0.png"))
+        picture(File(pictures, "pose1.png"), tint = 0xC8D8E8)
+        world.practice.selectFolder(pictures)
+        world.practice.chooseExercise(Exercise.FLICKER)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("flicker").performScrollTo()
+        mainClock.advanceTimeBy(300)
+        shoot("03d-practice-flicker", Room.PRACTICE)
+
+        mainClock.autoAdvance = false // a running pose ticks for ever
+        world.practice.start()
+        mainClock.advanceTimeBy(300)
+        shoot("04f-session-flicker", null)
+        world.practice.swap()
+        mainClock.advanceTimeBy(100)
+        shoot("04g-session-flicker-partner", null)
+    }
+
+    @Test
+    fun theComparison() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        val pose = picture(File(pictures, "pose0.png"))
+        // "My drawing": the same figure, a little off — wider at the shoulders, on paper.
+        val drawing = File(root, "my drawing.png")
+        val img = BufferedImage(600, 400, BufferedImage.TYPE_INT_RGB)
+        img.createGraphics().apply {
+            setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            paint = java.awt.Color(0xF4EFE6)
+            fillRect(0, 0, 600, 400)
+            color = java.awt.Color(0x2B4A7A)
+            stroke = BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            drawOval(272, 64, 52, 58)
+            drawLine(300, 122, 300, 245); drawLine(300, 245, 250, 352); drawLine(300, 245, 352, 345)
+            drawLine(300, 152, 228, 196); drawLine(300, 152, 384, 128)
+            dispose()
+        }
+        ImageIO.write(img, "png", drawing)
+        world.practice.selectFolder(pictures)
+        world.rooms.lib.attempts.add(pose, drawing, seconds = 300)
+        world.practice.openCompare(pose)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(800)
+        shoot("03e-compare", Room.PRACTICE)
+    }
+
+    @Test
+    fun aPoseInPhases() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        repeat(2) { picture(File(pictures, "pose$it.png")) }
+        world.practice.selectFolder(pictures)
+        world.practice.rampPlan = SessionPlan(
+            "Staged",
+            listOf(RampStep(90, 2, listOf(PosePhase(30, Showing.Through(ViewMode.NOTAN)), PosePhase(30, Showing.Through(ViewMode.EDGE)), PosePhase(30, Showing.Picture)))),
+        )
+        // The screen first, then the pose: a running pose ticks for ever, so the screen would never be still to start on.
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        mainClock.autoAdvance = false
+        world.practice.start()
+        repeat(40) { world.practice.tick() } // into the second phase: edge, the gaps either side of it
+        mainClock.advanceTimeBy(1000)
+        shoot("04c-session-phases", null)
+        // Across into the third: the picture dips as the next lens comes on, and comes back.
+        repeat(20) { world.practice.tick() }
+        mainClock.advanceTimeBy(80)
+        val dipped = referenceBrightness()
+        shoot("04d-session-phase-dip", null)
+        mainClock.advanceTimeBy(1000)
+        val back = referenceBrightness()
+        shoot("04e-session-phase-back", null)
+        assertTrue(dipped < back * 0.7f, "the picture dips as the next stage's lens comes on, and comes back: $dipped then $back")
     }
 
     @Test

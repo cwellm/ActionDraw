@@ -19,6 +19,7 @@ import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.practice.PracticeState
 import de.creaflect.actiondraw.sketch.handleSketchChar
 import de.creaflect.actiondraw.sketch.handleSketchShortcut
+import de.creaflect.actiondraw.ui.handleCompareKey
 import de.creaflect.actiondraw.ui.handleSessionShortcut
 import de.creaflect.actiondraw.ui.handleSummaryKey
 
@@ -113,6 +114,8 @@ internal fun handleKey(event: KeyEvent, rooms: Rooms, windowState: WindowState):
             PracticePage.Menu -> event.key == Key.Escape && escapeToPalette(state, practice, boardState)
 
             PracticePage.Session -> sessionKeys(event, practice, windowState)
+
+            PracticePage.Compare -> handleCompareKey(event.key, practice)
         }
 
         Screen.BoardList -> event.key == Key.Escape && escapeToPalette(state, practice, boardState)
@@ -140,6 +143,7 @@ internal fun handleSessionWindowKey(event: KeyEvent, state: PracticeState, windo
     return when (state.windowPage) {
         PracticePage.Summary -> handleSummaryKey(event.key, state)
         PracticePage.Session -> sessionKeys(event, state, windowState)
+        PracticePage.Compare -> handleCompareKey(event.key, state)
         else -> false
     }
 }

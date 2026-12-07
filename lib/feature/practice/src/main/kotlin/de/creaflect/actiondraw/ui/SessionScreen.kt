@@ -1,5 +1,6 @@
 package de.creaflect.actiondraw.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -10,15 +11,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Button
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -63,6 +67,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.Room
+import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.practice.PracticeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -93,10 +98,28 @@ fun SessionScreen(
         }
     }
 
-    val current = state.currentImage
-    val bitmap: ImageBitmap? by produceState<ImageBitmap?>(null, current) {
-        value = current?.let { f ->
+    val pose = state.currentImage
+    val poseBitmap: ImageBitmap? by produceState<ImageBitmap?>(null, pose) {
+        value = pose?.let { f ->
             withContext(Dispatchers.IO) { runCatching { state.pictures.decode(f)?.toComposeImageBitmap() }.getOrNull() }
+        }
+    }
+    // A flicker of two: the next picture decoded beside it, so a swap shows it at once.
+    val partner = state.partnerImage
+    val partnerBitmap: ImageBitmap? by produceState<ImageBitmap?>(null, partner) {
+        value = partner?.let { f ->
+            withContext(Dispatchers.IO) { runCatching { state.pictures.decode(f)?.toComposeImageBitmap() }.getOrNull() }
+        }
+    }
+    val current = state.shownImage
+    val bitmap = if (partner != null && current == partner) partnerBitmap else poseBitmap
+    // The frames trade places while a flickering pose runs; paused, the one up stays.
+    val flicker = state.flicker
+    LaunchedEffect(flicker, state.isPaused, state.index, state.rampPose) {
+        if (flicker == null || state.isPaused) return@LaunchedEffect
+        while (true) {
+            delay(flicker.everyMs.toLong())
+            state.swap()
         }
     }
     val receded = remember { mutableStateOf(false) }
@@ -105,7 +128,14 @@ fun SessionScreen(
         // The picture fills the screen; only the ensō floats over its corner.
         Box(Modifier.fillMaxSize().spaceIsThePause(state)) {
             ImageArea(state, bitmap, current, Modifier.fillMaxSize())
-            Enso(state, dimmed = false, modifier = Modifier.align(Alignment.TopEnd).padding(20.dp))
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Enso(state, dimmed = false, modifier = Modifier)
+                if (state.compareBeat) CompareBeat(state)
+            }
         }
     } else {
         val watch = remember { PointerWatch() }
@@ -149,6 +179,7 @@ fun SessionScreen(
                     dimmed = receded.value,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = if (state.isPaused) "Go on" else "Pause") { state.togglePause() },
                 )
+                if (state.compareBeat) CompareBeat(state)
                 SessionPiece(receded, watch, ChromeEdge.RIGHT, "session-side") { SideButtons(state) }
             }
             if (state.isPaused) PausePanel(state, Modifier.align(Alignment.TopCenter).padding(top = 20.dp))
@@ -476,17 +507,32 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier.graphicsLayer { this.alpha = alpha }.testTag("enso"),
     ) {
-        Box(Modifier.size(128.dp), contentAlignment = Alignment.Center) {
+        // Where the pose's phases meet, the circle is open: what is to come can be read ahead.
+        val bounds = phaseBounds(state.posePhases)
+        Box(Modifier.size(128.dp).testTag("enso-ring"), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val width = 9.dp.toPx()
                 val r = size.minDimension / 2f - width
                 drawCircle(Color.Black.copy(alpha = 0.5f), r + width * 1.6f)
-                drawCircle(Color(0xFF2C2824), r, style = Stroke(width))
-                val arc = 356f * sweep
                 val topLeft = center - Offset(r, r)
-                drawArc(brush, -100f, arc, false, topLeft, Size(2 * r, 2 * r), style = Stroke(width, cap = StrokeCap.Round))
-                // Dry brush where the stroke began: a thinner, darker line along the first stretch.
-                drawArc(dryBrush, -100f, arc.coerceAtMost(110f), false, topLeft, Size(2 * r, 2 * r), style = Stroke(width * 0.4f, cap = StrokeCap.Round))
+                val ring = Size(2 * r, 2 * r)
+                if (bounds.isEmpty()) {
+                    drawCircle(Color(0xFF2C2824), r, style = Stroke(width))
+                    val arc = 356f * sweep
+                    drawArc(brush, -100f, arc, false, topLeft, ring, style = Stroke(width, cap = StrokeCap.Round))
+                    // Dry brush where the stroke began: a thinner, darker line along the first stretch.
+                    drawArc(dryBrush, -100f, arc.coerceAtMost(110f), false, topLeft, ring, style = Stroke(width * 0.4f, cap = StrokeCap.Round))
+                } else {
+                    // The gap must outlast the brush's round ends, which reach half a stroke past each end.
+                    val gap = (Math.toDegrees((width * 1.5f / r).toDouble()).toFloat() + 4f) / 356f
+                    fun stretch(color: Color, upTo: Float, stroke: Float, cap: StrokeCap) =
+                        ensoStretches(upTo, bounds, gap).forEach { s ->
+                            drawArc(color, -100f + 356f * s.start, 356f * (s.endInclusive - s.start), false, topLeft, ring, style = Stroke(stroke, cap = cap))
+                        }
+                    stretch(Color(0xFF2C2824), 1f, width, StrokeCap.Butt)
+                    stretch(brush, sweep, width, StrokeCap.Round)
+                    stretch(dryBrush, minOf(sweep, 110f / 356f), width * 0.4f, StrokeCap.Round)
+                }
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(timerText(state), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (low) LowTimeColor else Design.colors.text)
@@ -526,7 +572,7 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
             Text(
                 it,
                 fontSize = 12.sp,
-                color = if (state.comparing) Room.PRACTICE.pigment.glow else Design.colors.textSoft,
+                color = if (state.comparing || changeSoon(state)) Room.PRACTICE.pigment.glow else Design.colors.textSoft,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.width(170.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(6.dp),
             )
@@ -542,8 +588,55 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
  */
 @Composable
 private fun ImageArea(state: PracticeState, bitmap: ImageBitmap?, current: File?, modifier: Modifier) {
-    LensView(state.lens, bitmap, current, modifier, veil = if (state.referenceHidden) { { MemoryVeil() } } else null)
+    // From one phase of a pose to the next the picture dips and comes back, so a stage's lens comes
+    // on softly — within a pose only (a new picture is change enough), and not under reduced motion.
+    val reduced = LocalReducedMotion.current
+    val fade = remember { Animatable(1f) }
+    val pose = state.rampPose to state.index
+    val phase = state.currentPhase?.index
+    val last = remember { PhaseSeen() }
+    LaunchedEffect(pose, phase) {
+        val samePose = last.pose == pose
+        val changed = last.phase != phase
+        last.pose = pose
+        last.phase = phase
+        if (!reduced && samePose && changed && phase != null) {
+            fade.snapTo(PHASE_DIP)
+            fade.animateTo(1f, tween(PHASE_FADE_MS))
+        }
+    }
+    // A flicker that fades: the frame before goes out over the one now, briefly — not under reduced motion.
+    val flicker = state.flicker
+    val crossfade = if (flicker != null && flicker.fade && !reduced) {
+        Modifier.crossfadeOnSwap(state.swaps, (flicker.everyMs / 3).coerceAtMost(FLICKER_FADE_MS))
+    } else {
+        Modifier
+    }
+    LensView(
+        state.lens,
+        bitmap,
+        current,
+        modifier.graphicsLayer { alpha = fade.value }.then(crossfade),
+        veil = if (state.referenceHidden) { { MemoryVeil() } } else null,
+    )
 }
+
+/** The pose and the phase the picture was last shown in: whether a phase has just changed. */
+private class PhaseSeen {
+    var pose: Pair<Int, Int>? = null
+    var phase: Int? = null
+}
+
+/** The longest a flicker's cross-fade takes: a third of the swap, at most this. */
+private const val FLICKER_FADE_MS = 220
+
+/** How far the picture dips between phases, and how long it takes to come back. */
+private const val PHASE_DIP = 0.3f
+private const val PHASE_FADE_MS = 450
+
+/** A phase of the pose gives way to the next within three seconds: the note says so in the room's glow. */
+internal fun changeSoon(state: PracticeState): Boolean =
+    state.currentPhase?.let { it.remainingSeconds <= 3 && it.index < state.posePhases.lastIndex } == true
 
 /** What stands in for the reference while you draw from memory. */
 @Composable
@@ -558,13 +651,46 @@ private fun MemoryVeil() {
     }
 }
 
-/** Which beat of a memory pose is running, or null when there is nothing to say. */
-private fun poseNote(state: PracticeState): String? = when {
+/**
+ * The end of a pose that ends with the drawing (F10.4): bring it in — a photo, a scan, a page —
+ * and it is laid over the picture; or compare what is there already, a sketch saved over it.
+ */
+@Composable
+private fun CompareBeat(state: PracticeState) {
+    val picture = state.currentImage ?: return
+    val kept = remember(picture, state.compareView) { state.drawingsOf(picture) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.width(170.dp).testTag("compare-beat"),
+    ) {
+        Button(onClick = { state.addDrawing(picture, state.elapsedSeconds) }, modifier = Modifier.fillMaxWidth().testTag("beat-add")) {
+            Text("Add my drawing…", fontSize = 13.sp)
+        }
+        if (kept > 0) {
+            OutlinedButton(onClick = { state.openCompare(picture) }, modifier = Modifier.fillMaxWidth().testTag("beat-compare")) {
+                Text("Compare ($kept)", fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+/** Which beat of a memory pose is running, or which phase of another — null when there is nothing to say. */
+internal fun poseNote(state: PracticeState): String? = when {
+    state.compareBeat -> "Time — your drawing over the picture, or Next ▶"
     state.comparing -> "Compare — Next ▶ when you are done"
     state.referenceHidden -> "Drawing from memory — H peeks"
-    state.isMemoryPose -> "Study — hides in ${state.studyRemainingSeconds}s"
+    state.isMemoryPose && state.studyRemainingSeconds > 0 -> "Study — hides in ${state.studyRemainingSeconds}s"
     state.referenceFlipped -> "Reference covered — H shows it"
-    else -> null
+    else -> phaseNote(state)
+}
+
+/** The phase a pose is in, and the one to come: "Notan — Edge in 12s"; the last, "Edge — to the end". */
+internal fun phaseNote(state: PracticeState): String? {
+    val now = state.currentPhase ?: return null
+    state.flicker?.let { how -> return "Flicker with ${partnerWords(how.partner)}, every ${SessionPlans.seconds(how.everyMs)} — ↑ faster · ↓ slower" }
+    val next = state.posePhases.getOrNull(now.index + 1)
+    return phaseName(now.phase.showing) + " — " + (next?.let { phaseName(it.showing) + " in ${now.remainingSeconds}s" } ?: "to the end")
 }
 
 /** Remaining time, or — in manual mode past the interval — the overtime as "+m:ss". */

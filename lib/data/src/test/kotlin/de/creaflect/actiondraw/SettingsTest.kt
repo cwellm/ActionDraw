@@ -120,4 +120,16 @@ class SettingsTest {
         settings.setDrawingSources(emptyList())
         assertEquals(emptyList(), settings().drawingSources(), "none kept is none, not never kept")
     }
+
+    @Test
+    fun theTimingKeepsAPlanOfItsOwnAsItIsAndABuiltInByName() {
+        val mine = SessionPlan("Staged · mine", listOf(RampStep(10, 2, listOf(PosePhase(4, Showing.Through(ViewMode.NOTAN)), PosePhase(6, Showing.Picture)))))
+        settings().setPracticeSetup(SessionSetup(mine, 120, true, ViewMode.NONE, GridMode.OFF))
+        assertEquals(mine, settings().practiceSetup()?.plan)
+
+        settings().setPracticeSetup(SessionSetup(SessionPlans.FROM_MEMORY, 120, true, ViewMode.NONE, GridMode.OFF))
+        assertEquals(SessionPlans.FROM_MEMORY, settings().practiceSetup()?.plan)
+        settings().setPracticeSetup(SessionSetup(null, 90, true, ViewMode.NONE, GridMode.OFF))
+        assertNull(settings().practiceSetup()?.plan, "a fixed time again: no plan left behind")
+    }
 }

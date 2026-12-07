@@ -66,7 +66,7 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
         val props = read()
         val interval = props.getProperty(KEY_SETUP_INTERVAL)?.toIntOrNull() ?: return null
         SessionSetup(
-            plan = props.getProperty(KEY_SETUP_PLAN)?.let { name -> SessionPlans.ALL.firstOrNull { it.name == name } },
+            plan = SessionPlans.resolve(props.getProperty(KEY_SETUP_PLAN), props.getProperty(KEY_SETUP_PLAN_TEXT)),
             intervalSeconds = interval,
             autoAdvance = props.getProperty(KEY_SETUP_AUTO_ADVANCE)?.toBooleanStrictOrNull() ?: true,
             viewMode = props.getProperty(KEY_SETUP_VIEW)?.let { name -> ViewMode.entries.firstOrNull { it.name == name } } ?: ViewMode.NONE,
@@ -77,7 +77,16 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
 
     override fun setPracticeSetup(setup: SessionSetup) {
         val props = read()
-        setup.plan?.let { props.setProperty(KEY_SETUP_PLAN, it.name) } ?: props.remove(KEY_SETUP_PLAN)
+        // Not `plan?.let { setProperty } ?: remove`: setProperty answers with the value before, null
+        // the first time — and that took the plan straight out again.
+        val plan = setup.plan
+        if (plan == null) {
+            props.remove(KEY_SETUP_PLAN)
+            props.remove(KEY_SETUP_PLAN_TEXT)
+        } else {
+            props.setProperty(KEY_SETUP_PLAN, plan.name)
+            props.setProperty(KEY_SETUP_PLAN_TEXT, PlanText.of(plan))
+        }
         props.setProperty(KEY_SETUP_INTERVAL, setup.intervalSeconds.toString())
         props.setProperty(KEY_SETUP_AUTO_ADVANCE, setup.autoAdvance.toString())
         props.setProperty(KEY_SETUP_VIEW, setup.viewMode.name)
@@ -259,6 +268,7 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
         private const val KEY_DRAWING_SOURCES = "drawingSources"
         private const val KEY_DRAWING_SOURCE = "drawingSource"
         private const val KEY_SETUP_PLAN = "practicePlan"
+        private const val KEY_SETUP_PLAN_TEXT = "practicePlanText"
         private const val KEY_SETUP_INTERVAL = "practiceInterval"
         private const val KEY_SETUP_AUTO_ADVANCE = "practiceAutoAdvance"
         private const val KEY_SETUP_VIEW = "practiceView"

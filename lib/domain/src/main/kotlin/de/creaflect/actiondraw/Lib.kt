@@ -4,6 +4,7 @@ import de.creaflect.actiondraw.board.Boards
 import de.creaflect.actiondraw.board.LinkPreviews
 import de.creaflect.actiondraw.collage.Collages
 import de.creaflect.actiondraw.concept.Concepts
+import de.creaflect.actiondraw.image.Attempts
 import de.creaflect.actiondraw.image.Pictures
 import de.creaflect.actiondraw.image.PracticeHistory
 import de.creaflect.actiondraw.sketch.Sketches
@@ -30,6 +31,9 @@ interface Lib {
 
     /** Which pictures of a folder have been drawn, and which are to be drawn again. */
     val practice: PracticeHistory
+
+    /** The person's own drawings of each picture, kept beside it (F10.4). */
+    val attempts: Attempts
 
     /** The sketches Live Sketch saves. */
     val sketches: Sketches

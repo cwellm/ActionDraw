@@ -10,6 +10,8 @@ import de.creaflect.actiondraw.collage.FileCollages
 import de.creaflect.actiondraw.concept.ConceptRegistry
 import de.creaflect.actiondraw.concept.Concepts
 import de.creaflect.actiondraw.concept.FileConcepts
+import de.creaflect.actiondraw.image.Attempts
+import de.creaflect.actiondraw.image.FileAttempts
 import de.creaflect.actiondraw.image.FilePictures
 import de.creaflect.actiondraw.image.FilePracticeHistory
 import de.creaflect.actiondraw.image.Pictures
@@ -55,6 +57,7 @@ class FileLib private constructor(dirs: AppDirs, run: LibRun, fetcher: Fetcher) 
     override val concepts: Concepts = FileConcepts(settings, ConceptRegistry(dirs.config), run.writes, dirs)
     override val pictures: Pictures = FilePictures(ThumbCache(dirs.thumbnails))
     override val practice: PracticeHistory = FilePracticeHistory
+    override val attempts: Attempts = FileAttempts
     override val sketches: Sketches = FileSketches(settings)
     override val collages: Collages = FileCollages(settings)
     override val previews: LinkPreviews = LinkPreviews { dir, url, title -> LinkPreview.fetch(dir, url, title, fetcher) }
