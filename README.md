@@ -60,7 +60,7 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
 
 ### Sessions & timing
 - The palette's **Practice** well opens the room: choose an exercise from the cards (*Action
-  drawing*, *Lens studies*, *From memory*), the timing beside them — a ramp is drawn as one bar
+  drawing*, *Lens studies*, *From memory*, *Staged*), the timing beside them — a ramp is drawn as one bar
   per pose — and **Start**. In a pose the picture has the room: the **ensō** over its corner
   closes as the time runs out (a click on it pauses, and paused, the time per picture can be set);
   **Stop** and what is running sit at the top left; under the ensō, ‹ › and round buttons
@@ -89,6 +89,14 @@ sketch*, *Open a picture*, *New collage* or *Continue* the one kept last.
   you missed — that comparison is the point, so a memory pose waits for you rather than advancing
   on its own. `H` peeks while it is hidden, and covers an ordinary reference so any picture can be
   worked this way.
+- **Staged studies** (the *Staged* card, the *Staged studies* plan): one pose in stages — notan for
+  the masses, edge for the contour, then the full picture — a third of the pose each, over three
+  poses of three minutes and two of six. On the timing panel each stage's lens is chosen from all
+  the lenses (*The picture* is none), its share moved in tenths (`−` / `+`, taken from the stage
+  after it), a stage added (split off the last) or taken out, two to four. Three seconds before a
+  stage gives way the note under the ensō lights up, and the picture dips and comes back as the
+  next lens comes on (not under *Reduce motion*). Stages of your own are kept as they are, for the
+  next start and on a board. `←` / `→` still go to the previous or next picture.
 - **Poses in phases**: a pose can run in phases — the picture, nothing (memory drawing's study
   and drawing beats are two), or the picture through a lens of its own. The ensō is open where one
   phase gives way to the next, so what is coming can be read ahead, and under it the phase is

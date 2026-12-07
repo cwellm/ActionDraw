@@ -4,6 +4,7 @@ import de.creaflect.actiondraw.PosePhase
 import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.Showing
+import de.creaflect.actiondraw.Stage
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.practice.PracticeState
 import kotlin.math.ln
@@ -17,7 +18,7 @@ enum class Exercise(val title: String, val line: String, val verb: String, val a
     LENS("Lens studies", "Draw through a lens: notan for the masses, edge for the contour, upside down for shapes.", "see it differently", true),
     MEMORY("From memory", "Study the picture, then it hides. It comes back at the end, so you can compare.", "look, then draw", true),
     FLICKER("Flicker", "Two pictures trade places every second. Draw what they share.", "draw what stays", false),
-    STAGED("Staged", "One pose in three stages: notan for the masses, edge for the contour, then the full picture.", "masses, contour, picture", false),
+    STAGED("Staged", "One pose in three stages: notan for the masses, edge for the contour, then the full picture.", "masses, contour, picture", true),
     COMPARE("Compare", "Bring your drawing back in and lay it over the reference.", "lay it over", false),
 }
 
@@ -49,6 +50,8 @@ fun PracticeState.chooseExercise(exercise: Exercise) {
             if (rampPlan.isPhased()) rampPlan = null
         }
         Exercise.MEMORY -> rampPlan = SessionPlans.FROM_MEMORY
+        // A staged plan of the person's own stays as it is; anything else becomes the stages as they come.
+        Exercise.STAGED -> if (SessionPlans.stagesOf(rampPlan) == null) rampPlan = SessionPlans.STAGED
         else -> Unit
     }
 }
@@ -90,8 +93,59 @@ fun ensoStretches(upTo: Float, bounds: List<Float>, gap: Float): List<ClosedFloa
 fun phaseName(showing: Showing): String = when (showing) {
     Showing.Picture -> "The picture"
     Showing.Away -> "From memory"
-    is Showing.Through -> LENSES.firstOrNull { it.first == showing.lens }?.second ?: showing.lens.name.lowercase().replaceFirstChar { it.uppercase() }
+    is Showing.Through -> lensName(showing.lens)
 }
+
+/** A lens's name as the tray says it; no lens at all is the picture itself. */
+fun lensName(lens: ViewMode): String =
+    if (lens == ViewMode.NONE) "The picture" else LENSES.firstOrNull { it.first == lens }?.second ?: lens.name.lowercase().replaceFirstChar { it.uppercase() }
+
+// ---- Changing a staged study's stages (F10.3): shares in tens, every stage at least a tenth ----
+
+/** The least share a stage can have, and the step a share moves by. */
+const val STAGE_STEP = 10
+
+/** The stage after [i] — or, for the last, the one before: where a share is taken from and given back to. */
+private fun neighbourOf(stages: List<Stage>, i: Int): Int = if (i < stages.lastIndex) i + 1 else i - 1
+
+/** [i]'s share [by] more (or less), taken from its neighbour (or given to it); unchanged where either would go under a tenth. */
+fun reshare(stages: List<Stage>, i: Int, by: Int): List<Stage> {
+    val j = neighbourOf(stages, i)
+    val mine = stages[i].percent + by
+    val theirs = stages[j].percent - by
+    if (mine < STAGE_STEP || theirs < STAGE_STEP) return stages
+    return stages.mapIndexed { k, stage ->
+        when (k) {
+            i -> stage.copy(percent = mine)
+            j -> stage.copy(percent = theirs)
+            else -> stage
+        }
+    }
+}
+
+/** [i]'s lens, [lens] from now on. */
+fun relens(stages: List<Stage>, i: Int, lens: ViewMode): List<Stage> = stages.mapIndexed { k, stage -> if (k == i) stage.copy(lens = lens) else stage }
+
+/**
+ * One stage more, at the end, showing the picture: split off the last stage — so taking it out
+ * again gives the share straight back. Unchanged at four, or with too little to split.
+ */
+fun addStage(stages: List<Stage>): List<Stage> {
+    val last = stages.last().percent
+    if (stages.size >= MOST_STAGES || last < 2 * STAGE_STEP) return stages
+    val share = if (last >= 3 * STAGE_STEP) 2 * STAGE_STEP else STAGE_STEP
+    return stages.dropLast(1) + stages.last().copy(percent = last - share) + Stage(ViewMode.NONE, share)
+}
+
+/** Stage [i] gone, its share given to its neighbour. Unchanged at two: a staged study has stages. */
+fun removeStage(stages: List<Stage>, i: Int): List<Stage> {
+    if (stages.size <= 2) return stages
+    val j = neighbourOf(stages, i)
+    return stages.mapIndexed { k, stage -> if (k == j) stage.copy(percent = stage.percent + stages[i].percent) else stage }.filterIndexed { k, _ -> k != i }
+}
+
+/** The most stages a pose is cut into. */
+const val MOST_STAGES = 4
 
 /** How far round the ensō is drawn: the share of the pose gone by, full once the time is up. */
 fun ensoSweep(elapsedSeconds: Int, intervalSeconds: Int): Float =

@@ -978,9 +978,25 @@ one*, *How the rooms hand things over*) and the design canvas.
   ordinary poses
 - Variants: a picture and its mirror (asymmetry jumps out), a picture and its notan
 
-### 🔄 F10.3 Staged studies — shaped from F+.4
-- The lens changes during the pose — notan for the masses, edge for the contour, then the full
-  picture — each stage a share of the pose
+### ✅ F10.3 Staged studies — shaped from F+.4
+- ✅ The lens changes during the pose — notan for the masses, edge for the contour, then the full
+  picture — each stage a share of the pose (2026-12-07): the *Staged* card is no longer *coming*;
+  it chooses the *Staged studies* plan (`SessionPlans.STAGED`: a third each, over three poses of
+  three minutes and two of six), or keeps a staged plan of the person's own. Each stage shows the
+  picture through its own lens, *The picture* being none — so the last stage is the full picture
+  whatever lens the session started with, and the session's own comes back after
+- ✅ On the timing panel the stages replace *Start with a lens*: each stage's lens from all the
+  tray's lenses, its share moved in tenths (taken from the stage after it, never under a tenth), a
+  stage added — split off the last, so taking it out gives the share straight back — or taken
+  out, two to four (`reshare`, `relens`, `addStage`, `removeStage`). Changed stages are a plan of
+  their own (`SessionPlans.staged`, named by its stages), kept for the next start and on a board
+- ✅ In a pose: three seconds before a stage gives way the note under the ensō lights up in the
+  room's glow (`changeSoon`); as the next lens comes on the picture dips and comes back (not under
+  *Reduce motion*). `←` / `→` still go to the previous or next picture
+- ✅ Tests: `StagedStudyTest` (the editing rules, the card, a pose through its stages, the panel on
+  screen and the stages kept), `SessionPlanTest` (+3), `PracticeTest` (the card can be chosen),
+  `RoomScreenshotTest` (the picture darker during the dip than after it); drawn as
+  `03c-practice-staged`, `04d-session-phase-dip`, `04e-session-phase-back`. GUARDS
 - ✅ Poses in phases (2026-12-06, `dev/feature-buildin`), the seam memory drawing opened: a ramp
   step's `studySeconds` became a list of `PosePhase`s filling the pose, each showing the picture,
   nothing (`Showing.Away`) or the picture through a lens (`Showing.Through`). Memory drawing is

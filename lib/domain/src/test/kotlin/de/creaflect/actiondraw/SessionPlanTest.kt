@@ -104,4 +104,37 @@ class SessionPlanTest {
         assertFalse(SessionPlans.FROM_MEMORY.hasLensPhases, "hiding the picture is not a lens")
         assertFalse(SessionPlans.CLASSIC_GESTURE.hasLensPhases)
     }
+
+    // ---- Staged studies (F10.3) ----
+
+    @Test
+    fun theStagedStudyRunsNotanEdgeAndThePictureThroughEveryPose() {
+        assertTrue(SessionPlans.STAGED in SessionPlans.ALL, "offered, and a board can name it")
+        assertEquals(SessionPlans.STAGED_NAME, SessionPlans.STAGED.name)
+        SessionPlans.STAGED.steps.forEach { step ->
+            assertEquals(listOf(ViewMode.NOTAN, ViewMode.EDGE, ViewMode.NONE), step.phases.map { (it.showing as Showing.Through).lens })
+        }
+        assertEquals(listOf(61, 59, 60), SessionPlans.STAGED.steps.first().phases.map { it.seconds }, "a third each of three minutes, the last taking the rest")
+        assertEquals(SessionPlans.STAGES, SessionPlans.stagesOf(SessionPlans.STAGED))
+    }
+
+    @Test
+    fun aStagedStudyOfItsOwnIsNamedByItsStagesAndKeptAsItIs() {
+        val stages = listOf(Stage(ViewMode.NOTAN, 40), Stage(ViewMode.EDGE, 30), Stage(ViewMode.NONE, 30))
+        val mine = SessionPlans.staged(stages, legs = listOf(300 to 2))
+        assertEquals("Staged studies · notan 40 · edge 30 · picture 30", mine.name)
+        assertEquals(listOf(120, 90, 90), mine.steps.single().phases.map { it.seconds })
+        assertEquals(stages, SessionPlans.stagesOf(mine))
+        assertEquals(listOf(300 to 2), SessionPlans.legsOf(mine))
+        assertEquals(mine, SessionPlans.resolve(mine.name, PlanText.of(mine)), "kept by its text")
+        assertNull(SessionPlans.stagesOf(SessionPlans.FROM_MEMORY), "memory drawing has phases, not stages")
+        assertNull(SessionPlans.stagesOf(SessionPlans.CLASSIC_GESTURE))
+    }
+
+    @Test
+    fun theStagesShareAWholePose() {
+        assertFailsWith<IllegalArgumentException>("short of the pose") { SessionPlans.staged(listOf(Stage(ViewMode.NOTAN, 50), Stage(ViewMode.EDGE, 40))) }
+        assertFailsWith<IllegalArgumentException>("one stage is no stages") { SessionPlans.staged(listOf(Stage(ViewMode.NOTAN, 100))) }
+        assertFailsWith<IllegalArgumentException>("a stage of nothing") { SessionPlans.staged(listOf(Stage(ViewMode.NOTAN, 100), Stage(ViewMode.EDGE, 0))) }
+    }
 }

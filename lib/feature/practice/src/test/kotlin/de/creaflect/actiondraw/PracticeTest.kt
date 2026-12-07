@@ -120,7 +120,7 @@ class PracticeTest {
         rule.waitForIdle()
         rule.onNodeWithTag("exercise-action").assertIsSelected()
         rule.onNodeWithTag("exercise-flicker").assertIsNotEnabled()
-        rule.onNodeWithTag("exercise-staged").assertIsNotEnabled()
+        rule.onNodeWithTag("exercise-staged").assertIsEnabled() // built: F10.3
         rule.onNodeWithTag("exercise-compare").assertIsNotEnabled()
 
         rule.onNodeWithTag("exercise-lens").performClick()

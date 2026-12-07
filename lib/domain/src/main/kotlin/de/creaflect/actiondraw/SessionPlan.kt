@@ -72,6 +72,12 @@ data class SessionPlan(val name: String, val steps: List<RampStep>) {
     val hasLensPhases: Boolean get() = steps.any { step -> step.phases.any { it.showing is Showing.Through } }
 }
 
+/**
+ * One stage of a staged study: the picture through [lens] for [percent] of each pose — `NONE`,
+ * the picture itself, whatever lens the session started with.
+ */
+data class Stage(val lens: ViewMode, val percent: Int)
+
 /** Built-in ramp presets, from a quick warm-up to long studies. */
 object SessionPlans {
     val QUICK_WARMUP = SessionPlan(
@@ -99,7 +105,48 @@ object SessionPlans {
             RampStep.memory(240, 2, study = 80),
         ),
     )
-    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY)
+
+    const val STAGED_NAME = "Staged studies"
+
+    /** The stages a staged study starts with: notan for the masses, edge for the contour, then the picture — a third each. */
+    val STAGES: List<Stage> = listOf(Stage(ViewMode.NOTAN, 34), Stage(ViewMode.EDGE, 33), Stage(ViewMode.NONE, 33))
+
+    /** The poses a staged study runs, seconds × how many: three of three minutes, then two of six. */
+    val STAGED_LEGS: List<Pair<Int, Int>> = listOf(180 to 3, 360 to 2)
+
+    /** One pose in stages (F10.3): notan for the masses, edge for the contour, then the full picture. */
+    val STAGED: SessionPlan = staged(STAGES)
+
+    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY, STAGED)
+
+    /**
+     * A staged study: each pose of [legs] (seconds × how many) through [stages], each a share of it
+     * — the last taking what the others leave, so the stages fill every pose. The stages as they
+     * come and the poses as they come are [STAGED] itself; any other is a plan of its own, named
+     * by its stages, and kept by its text.
+     */
+    fun staged(stages: List<Stage>, legs: List<Pair<Int, Int>> = STAGED_LEGS): SessionPlan {
+        require(stages.size >= 2 && stages.all { it.percent > 0 } && stages.sumOf { it.percent } == 100) { "stages share a whole pose: $stages" }
+        val steps = legs.map { (seconds, count) ->
+            val cuts = stages.dropLast(1).map { seconds * it.percent / 100 }
+            RampStep(seconds, count, stages.mapIndexed { i, stage -> PosePhase(cuts.getOrNull(i) ?: (seconds - cuts.sum()), Showing.Through(stage.lens)) })
+        }
+        val own = stages != STAGES || legs != STAGED_LEGS
+        return SessionPlan(if (own) STAGED_NAME + " · " + stages.joinToString(" · ") { "${stageWord(it.lens)} ${it.percent}" } else STAGED_NAME, steps)
+    }
+
+    /** The stages [plan] runs, read off its first leg; null when it is no staged study. */
+    fun stagesOf(plan: SessionPlan?): List<Stage>? {
+        val step = plan?.steps?.firstOrNull() ?: return null
+        if (step.phases.size < 2 || step.phases.any { it.showing !is Showing.Through }) return null
+        val shares = step.phases.dropLast(1).map { Math.round(it.seconds * 100f / step.seconds) }
+        return step.phases.mapIndexed { i, phase -> Stage((phase.showing as Showing.Through).lens, shares.getOrNull(i) ?: (100 - shares.sum())) }
+    }
+
+    /** The poses [plan] runs, seconds × how many: what a staged study keeps when its stages change. */
+    fun legsOf(plan: SessionPlan): List<Pair<Int, Int>> = plan.steps.map { it.seconds to it.count }
+
+    private fun stageWord(lens: ViewMode): String = if (lens == ViewMode.NONE) "picture" else lens.name.lowercase()
 
     /**
      * The plan kept as [name] and [text] ([PlanText]): a built-in by its name — so it is always the

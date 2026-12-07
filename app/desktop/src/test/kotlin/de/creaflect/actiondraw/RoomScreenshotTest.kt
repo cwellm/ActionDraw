@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.rightClick
 import androidx.compose.ui.test.runDesktopComposeUiTest
@@ -28,11 +29,13 @@ import de.creaflect.actiondraw.collage.Tool
 import de.creaflect.actiondraw.lens.LensLayout
 import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.ui.Atelier
+import de.creaflect.actiondraw.ui.Exercise
 import de.creaflect.actiondraw.ui.Form
 import de.creaflect.actiondraw.ui.LocalDrawnOnProcessor
 import de.creaflect.actiondraw.ui.Optic
 import de.creaflect.actiondraw.ui.PalettePencil
 import de.creaflect.actiondraw.ui.ProvideAtelier
+import de.creaflect.actiondraw.ui.chooseExercise
 import de.creaflect.sketch.Lead
 import de.creaflect.sketch.PageSize
 import org.jetbrains.skia.EncodedImageFormat
@@ -137,6 +140,14 @@ class RoomScreenshotTest {
         if (room != null) onNodeWithTag("room-line-${room.name.lowercase()}").assertExists("$name: the room's line")
     }
 
+    /** How bright the pose's picture is on screen, 0..1, the mean of its pixels. */
+    private fun ComposeUiTest.referenceBrightness(): Float {
+        val map = onNodeWithTag("reference").captureToImage().toPixelMap()
+        var sum = 0f
+        for (y in 0 until map.height step 4) for (x in 0 until map.width step 4) map[x, y].let { sum += (it.red + it.green + it.blue) / 3f }
+        return sum / (((map.height + 3) / 4) * ((map.width + 3) / 4))
+    }
+
     private fun window(block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = 1120, height = 770) { block() }
 
     @Test
@@ -186,6 +197,21 @@ class RoomScreenshotTest {
     }
 
     @Test
+    fun theStagedStudyChosen() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        repeat(2) { picture(File(pictures, "pose$it.png")) }
+        world.practice.selectFolder(pictures)
+        world.practice.chooseExercise(Exercise.STAGED)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("stages").performScrollTo()
+        mainClock.advanceTimeBy(300)
+        shoot("03c-practice-staged", Room.PRACTICE)
+    }
+
+    @Test
     fun aPoseInPhases() = window {
         val world = World()
         val pictures = File(root, "pictures")
@@ -204,6 +230,15 @@ class RoomScreenshotTest {
         repeat(40) { world.practice.tick() } // into the second phase: edge, the gaps either side of it
         mainClock.advanceTimeBy(1000)
         shoot("04c-session-phases", null)
+        // Across into the third: the picture dips as the next lens comes on, and comes back.
+        repeat(20) { world.practice.tick() }
+        mainClock.advanceTimeBy(80)
+        val dipped = referenceBrightness()
+        shoot("04d-session-phase-dip", null)
+        mainClock.advanceTimeBy(1000)
+        val back = referenceBrightness()
+        shoot("04e-session-phase-back", null)
+        assertTrue(dipped < back * 0.7f, "the picture dips as the next stage's lens comes on, and comes back: $dipped then $back")
     }
 
     @Test

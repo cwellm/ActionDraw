@@ -1,5 +1,6 @@
 package de.creaflect.actiondraw.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -541,7 +542,7 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
             Text(
                 it,
                 fontSize = 12.sp,
-                color = if (state.comparing) Room.PRACTICE.pigment.glow else Design.colors.textSoft,
+                color = if (state.comparing || changeSoon(state)) Room.PRACTICE.pigment.glow else Design.colors.textSoft,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.width(170.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(6.dp),
             )
@@ -557,8 +558,45 @@ private fun Enso(state: PracticeState, dimmed: Boolean, modifier: Modifier) {
  */
 @Composable
 private fun ImageArea(state: PracticeState, bitmap: ImageBitmap?, current: File?, modifier: Modifier) {
-    LensView(state.lens, bitmap, current, modifier, veil = if (state.referenceHidden) { { MemoryVeil() } } else null)
+    // From one phase of a pose to the next the picture dips and comes back, so a stage's lens comes
+    // on softly — within a pose only (a new picture is change enough), and not under reduced motion.
+    val reduced = LocalReducedMotion.current
+    val fade = remember { Animatable(1f) }
+    val pose = state.rampPose to state.index
+    val phase = state.currentPhase?.index
+    val last = remember { PhaseSeen() }
+    LaunchedEffect(pose, phase) {
+        val samePose = last.pose == pose
+        val changed = last.phase != phase
+        last.pose = pose
+        last.phase = phase
+        if (!reduced && samePose && changed && phase != null) {
+            fade.snapTo(PHASE_DIP)
+            fade.animateTo(1f, tween(PHASE_FADE_MS))
+        }
+    }
+    LensView(
+        state.lens,
+        bitmap,
+        current,
+        modifier.graphicsLayer { alpha = fade.value },
+        veil = if (state.referenceHidden) { { MemoryVeil() } } else null,
+    )
 }
+
+/** The pose and the phase the picture was last shown in: whether a phase has just changed. */
+private class PhaseSeen {
+    var pose: Pair<Int, Int>? = null
+    var phase: Int? = null
+}
+
+/** How far the picture dips between phases, and how long it takes to come back. */
+private const val PHASE_DIP = 0.3f
+private const val PHASE_FADE_MS = 450
+
+/** A phase of the pose gives way to the next within three seconds: the note says so in the room's glow. */
+internal fun changeSoon(state: PracticeState): Boolean =
+    state.currentPhase?.let { it.remainingSeconds <= 3 && it.index < state.posePhases.lastIndex } == true
 
 /** What stands in for the reference while you draw from memory. */
 @Composable
