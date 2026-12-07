@@ -997,7 +997,7 @@ one*, *How the rooms hand things over*) and the design canvas.
   arrows, past its time, the card, the panel, swaps on their own and paused, the next picture on
   screen, a cut and a fade read off the screen), `SessionPlanTest` (+3), `PracticeTest` (the card can
   be chosen); drawn as `03d-practice-flicker`, `04f-session-flicker`, `04g-session-flicker-partner`.
-  GUARDS
+  28 guards broken on purpose and seen red after a no-op control
 
 ### ✅ F10.3 Staged studies — shaped from F+.4
 - ✅ The lens changes during the pose — notan for the masses, edge for the contour, then the full
@@ -1073,7 +1073,9 @@ one*, *How the rooms hand things over*) and the design canvas.
 - ✅ The *Compare* card is no longer *coming*: every card on the table is built
 - ✅ Tests: `CompareTest` (the geometry, the view's rules, the keys, the beat, the summary, the
   hand-off, the overlay and lining up read off the screen), `FileAttemptsTest`, `SessionPlanTest`,
-  `SketchStateTest`, `RoomsTest` (the routes), `PracticeTest`; drawn as `03e-compare`. GUARDS
+  `SketchStateTest`, `RoomsTest` (the routes), `PracticeTest`; drawn as `03e-compare`. 19 guards broken on purpose and seen red after a no-op control. The
+  full run before merging (846 tests) found the route's first label, *Compare with my drawings*,
+  too long for a board card's ring and the Collage room's header; it is *Compare*
 
 ### 🔄 F10.5 Sketch — the picture underneath
 - 🔄 Any picture under the page (from a session, a card, a concept, a collage, a file) at a chosen
