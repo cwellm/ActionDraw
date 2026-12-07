@@ -11,15 +11,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Button
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.MaterialTheme
+import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Surface
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -125,7 +128,14 @@ fun SessionScreen(
         // The picture fills the screen; only the ensō floats over its corner.
         Box(Modifier.fillMaxSize().spaceIsThePause(state)) {
             ImageArea(state, bitmap, current, Modifier.fillMaxSize())
-            Enso(state, dimmed = false, modifier = Modifier.align(Alignment.TopEnd).padding(20.dp))
+            Column(
+                Modifier.align(Alignment.TopEnd).padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Enso(state, dimmed = false, modifier = Modifier)
+                if (state.compareBeat) CompareBeat(state)
+            }
         }
     } else {
         val watch = remember { PointerWatch() }
@@ -169,6 +179,7 @@ fun SessionScreen(
                     dimmed = receded.value,
                     modifier = Modifier.clickable(role = Role.Button, onClickLabel = if (state.isPaused) "Go on" else "Pause") { state.togglePause() },
                 )
+                if (state.compareBeat) CompareBeat(state)
                 SessionPiece(receded, watch, ChromeEdge.RIGHT, "session-side") { SideButtons(state) }
             }
             if (state.isPaused) PausePanel(state, Modifier.align(Alignment.TopCenter).padding(top = 20.dp))
@@ -640,8 +651,33 @@ private fun MemoryVeil() {
     }
 }
 
+/**
+ * The end of a pose that ends with the drawing (F10.4): bring it in — a photo, a scan, a page —
+ * and it is laid over the picture; or compare what is there already, a sketch saved over it.
+ */
+@Composable
+private fun CompareBeat(state: PracticeState) {
+    val picture = state.currentImage ?: return
+    val kept = remember(picture, state.compareView) { state.drawingsOf(picture) }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier.width(170.dp).testTag("compare-beat"),
+    ) {
+        Button(onClick = { state.addDrawing(picture, state.elapsedSeconds) }, modifier = Modifier.fillMaxWidth().testTag("beat-add")) {
+            Text("Add my drawing…", fontSize = 13.sp)
+        }
+        if (kept > 0) {
+            OutlinedButton(onClick = { state.openCompare(picture) }, modifier = Modifier.fillMaxWidth().testTag("beat-compare")) {
+                Text("Compare ($kept)", fontSize = 13.sp)
+            }
+        }
+    }
+}
+
 /** Which beat of a memory pose is running, or which phase of another — null when there is nothing to say. */
 internal fun poseNote(state: PracticeState): String? = when {
+    state.compareBeat -> "Time — your drawing over the picture, or Next ▶"
     state.comparing -> "Compare — Next ▶ when you are done"
     state.referenceHidden -> "Drawing from memory — H peeks"
     state.isMemoryPose && state.studyRemainingSeconds > 0 -> "Study — hides in ${state.studyRemainingSeconds}s"

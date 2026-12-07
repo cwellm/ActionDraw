@@ -62,8 +62,11 @@ data class PhaseNow(val index: Int, val phase: PosePhase, val remainingSeconds: 
  * lens — filling the pose exactly. None, the default, is a pose that shows the picture throughout.
  * Memory drawing is two of them ([memory]): the picture to study, then nothing to draw from
  * memory; when the time is up the picture comes back to compare, after the phases.
+ *
+ * [compare] ends every pose with the person's drawing (F10.4): when the time is up the pose waits
+ * for it to be brought in and laid over the picture.
  */
-data class RampStep(val seconds: Int, val count: Int, val phases: List<PosePhase> = emptyList()) {
+data class RampStep(val seconds: Int, val count: Int, val phases: List<PosePhase> = emptyList(), val compare: Boolean = false) {
     init {
         require(phases.isEmpty() || phases.sumOf { it.seconds } == seconds) {
             "the phases fill the pose: ${phases.sumOf { it.seconds }} of $seconds s"
@@ -106,6 +109,9 @@ data class SessionPlan(val name: String, val steps: List<RampStep>) {
 
     /** True when any pose flickers: two frames trading places. */
     val hasFlicker: Boolean get() = steps.any { step -> step.phases.any { it.showing is Showing.Flicker } }
+
+    /** True when any pose ends with the person's drawing laid over the picture. */
+    val hasCompare: Boolean get() = steps.any { it.compare }
 }
 
 /**
@@ -164,7 +170,14 @@ object SessionPlans {
     /** A flicker warm-up: four minute-long flickers, then three ordinary poses of two minutes — flicker among poses. */
     val FLICKER_WARMUP: SessionPlan = SessionPlan("Flicker warm-up", listOf(flickerLeg(60, 4, FLICKER_DEFAULT), RampStep(120, 3)))
 
-    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY, STAGED, FLICKER, FLICKER_WARMUP)
+    /**
+     * Your drawing over the picture (F10.4): three poses of five minutes and one of ten, each
+     * ending with the drawing brought in and laid over its picture — how proportion errors are
+     * found.
+     */
+    val COMPARE: SessionPlan = SessionPlan("Compare", listOf(RampStep(300, 3, compare = true), RampStep(600, 1, compare = true)))
+
+    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY, STAGED, FLICKER, FLICKER_WARMUP, COMPARE)
 
     private fun flickerLeg(seconds: Int, count: Int, how: Showing.Flicker) = RampStep(seconds, count, listOf(PosePhase(seconds, how)))
 
@@ -239,7 +252,8 @@ object SessionPlans {
  */
 object PlanText {
     fun of(plan: SessionPlan): String = plan.steps.joinToString(";") { step ->
-        "${step.seconds}x${step.count}" + if (step.phases.isEmpty()) "" else "=" + step.phases.joinToString(",") { "${it.seconds} ${word(it.showing)}" }
+        "${step.seconds}x${step.count}" + (if (step.compare) "+compare" else "") +
+            if (step.phases.isEmpty()) "" else "=" + step.phases.joinToString(",") { "${it.seconds} ${word(it.showing)}" }
     } + "|" + plan.name
 
     /** The plan [text] says, or null when it says none — written by hand, by another version, cut short. */
@@ -248,8 +262,15 @@ object PlanText {
         if (bar <= 0) return null
         val steps = text.substring(0, bar).split(';').map { leg ->
             val (pose, phases) = leg.split('=', limit = 2).let { it[0] to it.getOrNull(1) }
-            val (seconds, count) = pose.split('x').map(String::toInt).let { it[0] to it[1] }
-            RampStep(seconds, count, phases?.split(',')?.map { phase -> phase.trim().split(' ').let { PosePhase(it[0].toInt(), showing(it[1])) } }.orEmpty())
+            val marks = pose.split('+')
+            require(marks.drop(1).all { it == "compare" }) { "a leg marked as nothing known: $pose" }
+            val (seconds, count) = marks[0].split('x').map(String::toInt).let { it[0] to it[1] }
+            RampStep(
+                seconds,
+                count,
+                phases?.split(',')?.map { phase -> phase.trim().split(' ').let { PosePhase(it[0].toInt(), showing(it[1])) } }.orEmpty(),
+                compare = "compare" in marks,
+            )
         }
         SessionPlan(text.substring(bar + 1), steps)
     }.getOrNull()

@@ -1,6 +1,7 @@
 package de.creaflect.actiondraw.board
 
 import de.creaflect.actiondraw.LoadResult
+import de.creaflect.actiondraw.image.FileAttempts
 import de.creaflect.actiondraw.image.ImageScanner
 import de.creaflect.actiondraw.image.relKey
 import de.creaflect.actiondraw.io.SafeFile
@@ -64,7 +65,8 @@ internal object BoardStore {
                 val taken = present.mapTo(mutableSetOf()) { it.path }
                 ImageScanner.scanTree(root)
                     .map { relKey(root, it) }
-                    .filter { it !in taken && !it.startsWith(WALLPAPER_DIR + "/") }
+                    // Its own folders hold no card's picture: the wallpaper, the person's drawings.
+                    .filter { it !in taken && !it.startsWith(WALLPAPER_DIR + "/") && !it.startsWith(FileAttempts.DRAWINGS_DIR + "/") }
                     .mapNotNull { path -> ContentId.of(File(root, path))?.let { it to path } }
                     .toMap()
             }

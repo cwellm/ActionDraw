@@ -19,6 +19,7 @@ import de.creaflect.actiondraw.board.BoardRef
 import de.creaflect.actiondraw.board.BoardSource
 import de.creaflect.actiondraw.handoff.Handed
 import de.creaflect.actiondraw.handoff.Handoff
+import de.creaflect.actiondraw.handoff.Receiver
 import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.image.Pictures
 import de.creaflect.actiondraw.image.relKey
@@ -46,7 +47,9 @@ class PracticeState(
     val dialogs: FileDialogs = FileDialogs.None,
     private val boards: BoardSource = BoardSource.None,
     private val handoff: Handoff = Handoff.None,
-) {
+    /** Where Back from a comparison another room opened goes: back to that room. */
+    private val leave: () -> Unit = {},
+) : Receiver {
     /** Where the room's pictures come from, decoded for the session. */
     val pictures: Pictures get() = lib.pictures
 
@@ -403,6 +406,74 @@ class PracticeState(
         redoIn.clear()
     }
 
+    // ---- Your drawings (F10.4): brought in, and laid over their pictures ----
+
+    /** The pictures drawn this session, in order, each with the seconds spent on it: what the summary offers to compare. */
+    var drawnThisSession by mutableStateOf<List<Pair<File, Int>>>(emptyList())
+        private set
+
+    /** The pose's time is up and it ends with the person's drawing: the beat for bringing it in. */
+    val compareBeat: Boolean get() = currentStep?.compare == true && elapsedSeconds >= currentIntervalSeconds
+
+    /** The comparison open — a drawing over its picture — or null while there is none. */
+    var compareView by mutableStateOf<CompareView?>(null)
+        private set
+
+    /** The page a comparison was opened from, whether from another room, whether in a board session's window: where it closes to. */
+    private var compareFrom = PracticePage.Menu
+    private var compareFromElsewhere = false
+    private var compareInWindow = false
+
+    /** The drawings of [picture] kept so far: how many there are to compare. */
+    fun drawingsOf(picture: File): Int = lib.attempts.of(picture).size
+
+    /** Opens the comparison for [picture]; a session waits for it, paused. */
+    fun openCompare(picture: File) {
+        // From a board session's window it opens there; from anywhere else, in the room.
+        compareInWindow = windowPage != null && !compareFromElsewhere
+        val from = if (compareInWindow) windowPage!! else page
+        if (from != PracticePage.Compare) compareFrom = from
+        if (from == PracticePage.Session) isPaused = true
+        compareView = CompareView(picture, lib.attempts)
+        if (compareInWindow) windowPage = PracticePage.Compare else page = PracticePage.Compare
+    }
+
+    /** Back from the comparison: to where it was opened — the session, the summary — or the room that opened it. */
+    fun closeCompare() {
+        compareView = null
+        if (compareInWindow) windowPage = compareFrom else page = compareFrom
+        compareInWindow = false
+        if (compareFromElsewhere) {
+            compareFromElsewhere = false
+            leave()
+        }
+    }
+
+    /**
+     * Asks for the person's drawing of [picture] — a photo of the paper, a scan, a page from
+     * another program — keeps it beside the picture, and opens the comparison with it laid over.
+     * [seconds] is how long it took, where that is known. False when none was chosen or kept.
+     */
+    fun addDrawing(picture: File, seconds: Int? = drawnThisSession.lastOrNull { it.first == picture }?.second): Boolean {
+        val drawing = dialogs.chooseFile(picture.parentFile, "Your drawing of ${picture.nameWithoutExtension}", "Pictures", lib.pictures::isPicture)
+            ?: return false
+        lib.attempts.add(picture, drawing, seconds) ?: return false
+        openCompare(picture)
+        return true
+    }
+
+    // ---- Taken from the other rooms (the hand-off seam): a picture, to compare with the drawings of it ----
+
+    override val room: Room get() = Room.PRACTICE
+
+    override fun offer(what: Handed): String? = (what as? Handed.Picture)?.let { "Compare with my drawings" }
+
+    override fun take(what: Handed) {
+        val picture = (what as? Handed.Picture)?.file ?: return
+        compareFromElsewhere = true
+        openCompare(picture)
+    }
+
     // ---- Board-session bookkeeping ----
 
     /** Whether the session was started on a board rather than from the menu (labels and navigation). */
@@ -691,6 +762,7 @@ class PracticeState(
     private var flaggedAtStart: Set<String> = emptySet()
 
     private fun beginSession() {
+        drawnThisSession = emptyList()
         flaggedAtStart = allImages.filter(::isRedo).mapTo(mutableSetOf()) { it.absolutePath }
         rebuildPool()
         index = 0
@@ -828,6 +900,8 @@ class PracticeState(
     }
 
     private fun markSeen(picture: File) {
+        // Drawn this session, for the summary to offer: once, with the time spent on it last.
+        drawnThisSession = drawnThisSession.filterNot { it.first == picture } + (picture to elapsedSeconds)
         val root = rootOf(picture) ?: return
         val k = key(picture)
         val seen = seenOf(root)
@@ -894,7 +968,8 @@ class PracticeState(
         sessionSeconds += 1
         // A memory pose never advances on its own: at the end the reference comes back and waits
         // for you, because a comparison you get no time to make is no comparison at all.
-        if (autoAdvance && !isMemoryPose && elapsedSeconds >= currentIntervalSeconds) {
+        // Nor does a pose that ends with the drawing: it waits for it to be brought in.
+        if (autoAdvance && !isMemoryPose && currentStep?.compare != true && elapsedSeconds >= currentIntervalSeconds) {
             next()
         }
         followPhase()
@@ -926,6 +1001,9 @@ enum class PracticePage {
 
     /** What a session came to. */
     Summary,
+
+    /** The person's drawing laid over its picture (F10.4). */
+    Compare,
 }
 
 /**

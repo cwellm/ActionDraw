@@ -1049,12 +1049,31 @@ one*, *How the rooms hand things over*) and the design canvas.
   `SessionPlanTest` (+4), `SettingsTest`, `BoardStateTest`, `BoardChromeTest`, `StoredFormatTest`,
   `QuickStartTest`; drawn as `04c-session-phases`. 19 guards broken on purpose and seen red after a no-op control
 
-### ⬜ F10.4 Compare — your drawings come back in, shaped from F+.3
-- `attempts: [{path, date, seconds}]` on an item, the files in `_drawings/`; a sketch saved from a
-  session becomes an attempt by itself
-- The attempt at 50 % over the reference (or the reference over it), aligned by two points; your
-  drawing mirrored; a flicker between the two (F10.2)
-- One subject's attempts over months as a row of prints
+### ✅ F10.4 Compare — your drawings come back in, shaped from F+.3
+- ✅ Settled with the person (2026-12-07): the drawings are kept **beside the picture**, and the
+  card does **both** — a beat at the end of each pose, and every summary offering them
+- ✅ Kept beside the picture, in its folder (`Attempts`, `FileAttempts`): `.actiondraw_attempts.json`
+  names each picture's drawings — dated, the time they took where known, the file they came from,
+  how they are lined up — and the drawings are copies in `_drawings/`, so they travel with the
+  folder, a drawing folder's or a board's alike (a board's own content search skips them). Not an
+  item's field: any room can add one knowing only the picture
+- ✅ Ways in: *Add my drawing…* on every session's summary (*Your drawings*: each picture drawn,
+  with the time spent on it) and at the end of every pose of the *Compare* plan (three of five
+  minutes, one of ten; `RampStep.compare`, `+compare` in a plan's text), which waits there for it,
+  the session paused while comparing; a sketch saved over a picture becomes an attempt by itself,
+  saved again it takes its own place; and the hand-off seam — Practice takes any picture handed to
+  it, *Compare with my drawings*, so a board card, the Lens and a collage offer it, and Back goes
+  back there. From a board session's window it opens in that window
+- ✅ The attempt over the reference at a strength (50 % to start), or the reference over it; lined
+  up by two points — two clicked on the picture, the same two on the drawing, the drawing scaled,
+  turned and moved so they fall on each other (`placementOf`), kept with the drawing; the whole
+  mirrored; a flicker between the two. Keys: `↑` `↓` `S` `M` `F` `L` `Esc`
+- ✅ One subject's attempts over months as a row of prints beside it, oldest first in the file,
+  newest at the top: dated, timed, chosen with a click, taken away with ×
+- ✅ The *Compare* card is no longer *coming*: every card on the table is built
+- ✅ Tests: `CompareTest` (the geometry, the view's rules, the keys, the beat, the summary, the
+  hand-off, the overlay and lining up read off the screen), `FileAttemptsTest`, `SessionPlanTest`,
+  `SketchStateTest`, `RoomsTest` (the routes), `PracticeTest`; drawn as `03e-compare`. GUARDS
 
 ### 🔄 F10.5 Sketch — the picture underneath
 - 🔄 Any picture under the page (from a session, a card, a concept, a collage, a file) at a chosen
@@ -1863,13 +1882,9 @@ pictures again*: it is a quick way to choose, and then the pose.
 - ✅ Covered by `MemoryPoseTest` (the beats) and `MemoryVeilTest`, which asks the real screen
   whether the picture is drawn; all five behaviours were checked by reverting them
 
-### ⬜ F+.3 Your drawings come back in
-- ⬜ An item gains `attempts: [{path, date, seconds}]`, the files living in `_drawings/`
-- ⬜ Overlay compare (your attempt over the reference), mirroring your own drawing, and one
-  subject's progression over months
-- ⬜ The app has never seen anything actually drawn — all state so far is about the reference.
-  The biggest structural gap, and a real data-model change.
-- → Shaped further as **F10.4 Compare** in M9
+### ✅ F+.3 Your drawings come back in
+- ✅ Built as **F10.4 Compare** in M9: the attempts kept beside each picture rather than on a
+  board's item, overlay compare, mirroring, and one subject's drawings over months
 
 ### ⬜ F+.4 Staged studies
 - ⬜ The filter changes during a pose: Notan for the value masses, Edge for the contour, then

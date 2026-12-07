@@ -20,7 +20,7 @@ enum class Exercise(val title: String, val line: String, val verb: String, val a
     MEMORY("From memory", "Study the picture, then it hides. It comes back at the end, so you can compare.", "look, then draw", true),
     FLICKER("Flicker", "Two pictures trade places every second. Draw what they share.", "draw what stays", true),
     STAGED("Staged", "One pose in three stages: notan for the masses, edge for the contour, then the full picture.", "masses, contour, picture", true),
-    COMPARE("Compare", "Bring your drawing back in and lay it over the reference.", "lay it over", false),
+    COMPARE("Compare", "Bring your drawing back in and lay it over the reference.", "lay it over", true),
 }
 
 /**
@@ -32,6 +32,7 @@ enum class Exercise(val title: String, val line: String, val verb: String, val a
 fun exerciseOf(plan: SessionPlan?, viewMode: ViewMode): Exercise = when {
     plan?.hasMemorySteps == true -> Exercise.MEMORY
     plan?.hasFlicker == true -> Exercise.FLICKER
+    plan?.hasCompare == true -> Exercise.COMPARE
     plan?.hasLensPhases == true -> Exercise.STAGED
     viewMode != ViewMode.NONE -> Exercise.LENS
     else -> Exercise.ACTION
@@ -56,6 +57,7 @@ fun PracticeState.chooseExercise(exercise: Exercise) {
         Exercise.STAGED -> if (SessionPlans.stagesOf(rampPlan) == null) rampPlan = SessionPlans.STAGED
         // A flicker plan of the person's own stays as it is; anything else becomes the flicker as it comes.
         Exercise.FLICKER -> if (SessionPlans.flickerOf(rampPlan) == null) rampPlan = SessionPlans.FLICKER
+        Exercise.COMPARE -> if (rampPlan?.hasCompare != true) rampPlan = SessionPlans.COMPARE
         else -> Unit
     }
 }
@@ -71,7 +73,7 @@ fun rampBars(plan: SessionPlan): List<Float> {
 }
 
 /** A plan whose poses hide the picture or show it through lenses of their own: another exercise's. */
-private fun SessionPlan?.isPhased(): Boolean = this != null && (hasMemorySteps || hasLensPhases || hasFlicker)
+private fun SessionPlan?.isPhased(): Boolean = this != null && (hasMemorySteps || hasLensPhases || hasFlicker || hasCompare)
 
 /** Where a pose's [phases] meet, as shares of the pose (0..1), its start and its end left out: the ensō's gaps. */
 fun phaseBounds(phases: List<PosePhase>): List<Float> {

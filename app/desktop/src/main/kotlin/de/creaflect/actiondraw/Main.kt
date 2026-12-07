@@ -24,6 +24,7 @@ import de.creaflect.actiondraw.platform.onUiThread
 import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.sketch.input.PenSources
 import de.creaflect.actiondraw.ui.AtelierTheme
+import de.creaflect.actiondraw.ui.CompareScreen
 import de.creaflect.actiondraw.ui.LocalDrawnOnProcessor
 import de.creaflect.actiondraw.ui.RoomTheme
 import de.creaflect.actiondraw.ui.SessionScreen
@@ -129,6 +130,7 @@ fun main() = application {
                         CompositionLocalProvider(LocalDrawnOnProcessor provides window.drawnOnProcessor) {
                             when (boardWindow) {
                                 PracticePage.Summary -> SummaryScreen(rooms.practice, rooms.lib.pictures)
+                                PracticePage.Compare -> CompareScreen(rooms.practice, rooms.lib.pictures)
                                 else -> SessionScreen(
                                     rooms.practice,
                                     onToggleFullscreen = { toggleFullscreen(sessionWindowState) },

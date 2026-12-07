@@ -4,7 +4,6 @@ import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
@@ -97,8 +96,7 @@ class PracticeTest {
         assertEquals(SessionPlans.CLASSIC_GESTURE, state.rampPlan, "no longer hiding the picture")
         assertEquals(Exercise.ACTION, state.exercise)
 
-        state.chooseExercise(Exercise.COMPARE)
-        assertEquals(Exercise.ACTION, state.exercise, "an exercise still to come cannot be chosen")
+        assertTrue(Exercise.entries.all { it.available }, "every card built: none still to come")
     }
 
     @Test
@@ -122,12 +120,12 @@ class PracticeTest {
         rule.onNodeWithTag("exercise-action").assertIsSelected()
         rule.onNodeWithTag("exercise-flicker").assertIsEnabled() // built: F10.2
         rule.onNodeWithTag("exercise-staged").assertIsEnabled() // built: F10.3
-        rule.onNodeWithTag("exercise-compare").assertIsNotEnabled()
+        rule.onNodeWithTag("exercise-compare").assertIsEnabled() // built: F10.4
 
         rule.onNodeWithTag("exercise-lens").performClick()
         rule.waitForIdle()
         assertEquals(ViewMode.NOTAN, state.lens.viewMode)
-        rule.onNodeWithTag("start-lens-edge").performClick()
+        rule.onNodeWithTag("start-lens-edge").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(ViewMode.EDGE, state.lens.viewMode, "the starting lens")
 

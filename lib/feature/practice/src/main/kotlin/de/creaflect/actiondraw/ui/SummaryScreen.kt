@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Button
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.OutlinedButton
 import androidx.compose.material.Text
+import androidx.compose.material.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,7 +62,8 @@ fun SummaryScreen(state: PracticeState, thumbs: Pictures? = null) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
-            modifier = Modifier.widthIn(max = 760.dp),
+            // It scrolls: with the drawings to bring in, a summary can be taller than the window.
+            modifier = Modifier.widthIn(max = 760.dp).verticalScroll(rememberScrollState()),
         ) {
             Text(
                 if (state.lastSessionCompleted) "Session complete" else "Nice work",
@@ -121,6 +125,20 @@ fun SummaryScreen(state: PracticeState, thumbs: Pictures? = null) {
                 Text(it, fontSize = 12.sp, color = Room.CONCEPTS.pigment.glow)
             }
 
+            // Every picture drawn, with your drawing of it to bring in — and laid over it (F10.4).
+            val drawn = state.drawnThisSession
+            if (drawn.isNotEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text("Your drawings", fontSize = 12.sp, letterSpacing = 1.8.sp, color = Design.colors.muted)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.testTag("summary-drawn"),
+                ) {
+                    drawn.takeLast(8).forEach { (file, seconds) -> DrawnPrint(state, file, seconds, thumbs) }
+                }
+            }
+
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = { state.start() }, modifier = Modifier.height(48.dp)) { Text("Go again", fontSize = 16.sp) }
@@ -133,6 +151,25 @@ fun SummaryScreen(state: PracticeState, thumbs: Pictures? = null) {
                 fontSize = 12.sp,
                 color = Design.colors.muted,
             )
+        }
+    }
+}
+
+/** A picture drawn this session as a small print: your drawing of it to bring in, and those kept to compare. */
+@Composable
+private fun DrawnPrint(state: PracticeState, file: File, seconds: Int, thumbs: Pictures?) {
+    val thumb: ImageBitmap? by produceState<ImageBitmap?>(null, file, thumbs) {
+        value = thumbs?.let { t -> withContext(Dispatchers.IO) { t.thumbnail(file)?.toComposeImageBitmap() } }
+    }
+    val kept = remember(file, state.compareView) { state.drawingsOf(file) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(84.dp).lampShadow(Lift.RESTING).background(Design.colors.paper).paperTooth().padding(5.dp)) {
+            thumb?.let { Image(it, contentDescription = file.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
+                ?: Box(Modifier.fillMaxSize().background(Color(0xFF3A342E)))
+        }
+        TextButton(onClick = { state.addDrawing(file, seconds) }, modifier = Modifier.testTag("summary-add-" + file.name)) { Text("Add mine…", fontSize = 12.sp) }
+        if (kept > 0) {
+            TextButton(onClick = { state.openCompare(file) }, modifier = Modifier.testTag("summary-compare-" + file.name)) { Text("Compare ($kept)", fontSize = 12.sp) }
         }
     }
 }

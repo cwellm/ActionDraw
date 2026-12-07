@@ -90,7 +90,7 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
         handoff = handoff,
     )
 
-    val practice = PracticeState(lib, dialogs = host.dialogs, boards = boards, handoff = handoff)
+    val practice = PracticeState(lib, dialogs = host.dialogs, boards = boards, handoff = handoff, leave = { app.back(Screen.Practice) })
 
     /** Where the person's things are (F12.3): each home and the drawing folder, and the library. */
     val library = LibraryState(lib, host.dialogs, host.files, boards, concepts, practice)
@@ -126,8 +126,8 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
         handoff = handoff,
     )
 
-    /** The rooms that take what others hand them: drawing first, then composing, then looking. */
-    private fun receivers(): List<Receiver> = listOf(sketch, collage, lens)
+    /** The rooms that take what others hand them: drawing first, then composing, then looking, then comparing. */
+    private fun receivers(): List<Receiver> = listOf(sketch, collage, lens, practice)
 }
 
 /**

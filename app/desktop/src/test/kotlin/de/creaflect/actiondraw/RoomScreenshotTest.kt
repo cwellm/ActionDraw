@@ -236,6 +236,35 @@ class RoomScreenshotTest {
     }
 
     @Test
+    fun theComparison() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        val pose = picture(File(pictures, "pose0.png"))
+        // "My drawing": the same figure, a little off — wider at the shoulders, on paper.
+        val drawing = File(root, "my drawing.png")
+        val img = BufferedImage(600, 400, BufferedImage.TYPE_INT_RGB)
+        img.createGraphics().apply {
+            setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            paint = java.awt.Color(0xF4EFE6)
+            fillRect(0, 0, 600, 400)
+            color = java.awt.Color(0x2B4A7A)
+            stroke = BasicStroke(6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND)
+            drawOval(272, 64, 52, 58)
+            drawLine(300, 122, 300, 245); drawLine(300, 245, 250, 352); drawLine(300, 245, 352, 345)
+            drawLine(300, 152, 228, 196); drawLine(300, 152, 384, 128)
+            dispose()
+        }
+        ImageIO.write(img, "png", drawing)
+        world.practice.selectFolder(pictures)
+        world.rooms.lib.attempts.add(pose, drawing, seconds = 300)
+        world.practice.openCompare(pose)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(800)
+        shoot("03e-compare", Room.PRACTICE)
+    }
+
+    @Test
     fun aPoseInPhases() = window {
         val world = World()
         val pictures = File(root, "pictures")

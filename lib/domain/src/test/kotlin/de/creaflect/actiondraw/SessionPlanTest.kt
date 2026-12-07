@@ -172,4 +172,17 @@ class SessionPlanTest {
         listOf("120x4=120 flicker/NEXT/100/cut|too fast", "120x4=120 flicker/NEXT/1000/blink|neither", "120x4=120 flicker/SIDEWAYS/1000/cut|no partner")
             .forEach { assertNull(PlanText.parse(it), it) }
     }
+
+    // ---- Compare (F10.4) ----
+
+    @Test
+    fun theComparePlanEndsEveryPoseWithTheDrawing() {
+        assertTrue(SessionPlans.COMPARE in SessionPlans.ALL)
+        assertTrue(SessionPlans.COMPARE.hasCompare && SessionPlans.COMPARE.steps.all { it.compare })
+        assertFalse(SessionPlans.CLASSIC_GESTURE.hasCompare)
+        assertEquals("300x3+compare;600x1+compare|Compare", PlanText.of(SessionPlans.COMPARE))
+        val mixed = SessionPlan("Mine", listOf(RampStep.memory(60, 2, study = 20).copy(compare = true), RampStep(30, 4)))
+        assertEquals(mixed, PlanText.parse(PlanText.of(mixed)), "with phases too")
+        assertNull(PlanText.parse("60x2+blink|a mark nobody knows"))
+    }
 }

@@ -23,5 +23,6 @@ fun PracticeRoom(
         PracticePage.Picker -> PickerScreen(state, thumbs, onHome = onHome)
         PracticePage.Session -> SessionScreen(state, onToggleFullscreen, isFullscreen)
         PracticePage.Summary -> SummaryScreen(state, thumbs)
+        PracticePage.Compare -> CompareScreen(state, thumbs)
     }
 }
