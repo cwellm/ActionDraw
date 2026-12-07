@@ -1017,7 +1017,8 @@ one*, *How the rooms hand things over*) and the design canvas.
 - ✅ Tests: `StagedStudyTest` (the editing rules, the card, a pose through its stages, the panel on
   screen and the stages kept), `SessionPlanTest` (+3), `PracticeTest` (the card can be chosen),
   `RoomScreenshotTest` (the picture darker during the dip than after it); drawn as
-  `03c-practice-staged`, `04d-session-phase-dip`, `04e-session-phase-back`. GUARDS
+  `03c-practice-staged`, `04d-session-phase-dip`, `04e-session-phase-back`. 19 guards broken on purpose and
+  seen red after a no-op control
 - ✅ Poses in phases (2026-12-06, `dev/feature-buildin`), the seam memory drawing opened: a ramp
   step's `studySeconds` became a list of `PosePhase`s filling the pose, each showing the picture,
   nothing (`Showing.Away`) or the picture through a lens (`Showing.Through`). Memory drawing is
