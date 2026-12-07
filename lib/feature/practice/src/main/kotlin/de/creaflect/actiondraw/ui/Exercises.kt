@@ -1,5 +1,6 @@
 package de.creaflect.actiondraw.ui
 
+import de.creaflect.actiondraw.Partner
 import de.creaflect.actiondraw.PosePhase
 import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
@@ -17,7 +18,7 @@ enum class Exercise(val title: String, val line: String, val verb: String, val a
     ACTION("Action drawing", "Fast gestures against the clock. The line of action first; the rest follows it.", "line of action first", true),
     LENS("Lens studies", "Draw through a lens: notan for the masses, edge for the contour, upside down for shapes.", "see it differently", true),
     MEMORY("From memory", "Study the picture, then it hides. It comes back at the end, so you can compare.", "look, then draw", true),
-    FLICKER("Flicker", "Two pictures trade places every second. Draw what they share.", "draw what stays", false),
+    FLICKER("Flicker", "Two pictures trade places every second. Draw what they share.", "draw what stays", true),
     STAGED("Staged", "One pose in three stages: notan for the masses, edge for the contour, then the full picture.", "masses, contour, picture", true),
     COMPARE("Compare", "Bring your drawing back in and lay it over the reference.", "lay it over", false),
 }
@@ -30,6 +31,7 @@ enum class Exercise(val title: String, val line: String, val verb: String, val a
  */
 fun exerciseOf(plan: SessionPlan?, viewMode: ViewMode): Exercise = when {
     plan?.hasMemorySteps == true -> Exercise.MEMORY
+    plan?.hasFlicker == true -> Exercise.FLICKER
     plan?.hasLensPhases == true -> Exercise.STAGED
     viewMode != ViewMode.NONE -> Exercise.LENS
     else -> Exercise.ACTION
@@ -52,6 +54,8 @@ fun PracticeState.chooseExercise(exercise: Exercise) {
         Exercise.MEMORY -> rampPlan = SessionPlans.FROM_MEMORY
         // A staged plan of the person's own stays as it is; anything else becomes the stages as they come.
         Exercise.STAGED -> if (SessionPlans.stagesOf(rampPlan) == null) rampPlan = SessionPlans.STAGED
+        // A flicker plan of the person's own stays as it is; anything else becomes the flicker as it comes.
+        Exercise.FLICKER -> if (SessionPlans.flickerOf(rampPlan) == null) rampPlan = SessionPlans.FLICKER
         else -> Unit
     }
 }
@@ -67,7 +71,7 @@ fun rampBars(plan: SessionPlan): List<Float> {
 }
 
 /** A plan whose poses hide the picture or show it through lenses of their own: another exercise's. */
-private fun SessionPlan?.isPhased(): Boolean = this != null && (hasMemorySteps || hasLensPhases)
+private fun SessionPlan?.isPhased(): Boolean = this != null && (hasMemorySteps || hasLensPhases || hasFlicker)
 
 /** Where a pose's [phases] meet, as shares of the pose (0..1), its start and its end left out: the ensō's gaps. */
 fun phaseBounds(phases: List<PosePhase>): List<Float> {
@@ -94,6 +98,14 @@ fun phaseName(showing: Showing): String = when (showing) {
     Showing.Picture -> "The picture"
     Showing.Away -> "From memory"
     is Showing.Through -> lensName(showing.lens)
+    is Showing.Flicker -> "Flicker"
+}
+
+/** What a flicker's picture trades places with, in words: "the next picture", "its mirror". */
+fun partnerWords(partner: Partner): String = when (partner) {
+    Partner.NEXT -> "the next picture"
+    Partner.MIRROR -> "its mirror"
+    Partner.NOTAN -> "its notan"
 }
 
 /** A lens's name as the tray says it; no lens at all is the picture itself. */

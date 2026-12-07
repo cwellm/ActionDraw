@@ -11,6 +11,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import de.creaflect.actiondraw.board.BoardRef
 import de.creaflect.actiondraw.board.BoardSource
 import de.creaflect.actiondraw.platform.FileDialogs
@@ -96,7 +97,7 @@ class PracticeTest {
         assertEquals(SessionPlans.CLASSIC_GESTURE, state.rampPlan, "no longer hiding the picture")
         assertEquals(Exercise.ACTION, state.exercise)
 
-        state.chooseExercise(Exercise.FLICKER)
+        state.chooseExercise(Exercise.COMPARE)
         assertEquals(Exercise.ACTION, state.exercise, "an exercise still to come cannot be chosen")
     }
 
@@ -119,7 +120,7 @@ class PracticeTest {
         rule.setContent { ProvideAtelier { PracticeScreen(state) } }
         rule.waitForIdle()
         rule.onNodeWithTag("exercise-action").assertIsSelected()
-        rule.onNodeWithTag("exercise-flicker").assertIsNotEnabled()
+        rule.onNodeWithTag("exercise-flicker").assertIsEnabled() // built: F10.2
         rule.onNodeWithTag("exercise-staged").assertIsEnabled() // built: F10.3
         rule.onNodeWithTag("exercise-compare").assertIsNotEnabled()
 
@@ -256,11 +257,12 @@ class PracticeTest {
         rule.setContent { ProvideAtelier { PracticeScreen(state, onHome = {}) } }
         rule.waitForIdle()
         assertEquals(Exercise.ACTION, state.exercise)
-        rule.onNodeWithTag("start-lens-notan").performClick()
+        // The timing panel scrolls; with every plan's chip on it the lenses lie below a test's window.
+        rule.onNodeWithTag("start-lens-notan").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(ViewMode.NOTAN, state.lens.viewMode)
         assertEquals(Exercise.LENS, state.exercise, "a lens to start with makes it a lens study")
-        rule.onNodeWithTag("start-lens-none").performClick()
+        rule.onNodeWithTag("start-lens-none").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals(Exercise.ACTION, state.exercise)
     }

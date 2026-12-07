@@ -10,6 +10,7 @@ object SessionHotkeys {
         "Space" to "play / pause",
         "T" to "the picture's whole time again, still running",
         "← / →" to "previous / next picture",
+        "↑ / ↓" to "a flicker faster / slower",
     ) + LensHotkeys.ROWS + listOf(
         "H" to "hide the reference · peek while drawing from memory",
         "R" to "toggle the redo flag",
@@ -36,6 +37,9 @@ fun handleSessionShortcut(
         Key.Spacebar -> { state.togglePause(); true }
         Key.DirectionLeft -> { state.previous(); true }
         Key.DirectionRight -> { state.next(); true }
+        // A flicker a step faster or slower; nothing else is on these keys.
+        Key.DirectionUp -> state.flickerFaster()
+        Key.DirectionDown -> state.flickerSlower()
         Key.Escape -> {
             // Esc steps back one thing at a time: the lens first (the glass off the picture, the
             // glass put away), fullscreen left (restoring the decorated window), and only then the
@@ -53,7 +57,7 @@ fun handleSessionShortcut(
         Key.A -> { state.autoAdvance = !state.autoAdvance; true }
         // H covers the reference — or peeks at it, while drawing from memory.
         Key.H -> { state.toggleReference(); true }
-        else -> handleLensKey(key, state.lens, state.currentImage)
+        else -> handleLensKey(key, state.lens, state.shownImage)
     }
 
 /** On the summary, Esc and Enter both leave it: to the menu, or back to the board. */

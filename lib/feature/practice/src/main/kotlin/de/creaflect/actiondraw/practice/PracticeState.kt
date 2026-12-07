@@ -5,11 +5,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import de.creaflect.actiondraw.DrawingSource
 import de.creaflect.actiondraw.Lib
+import de.creaflect.actiondraw.Partner
 import de.creaflect.actiondraw.PhaseNow
 import de.creaflect.actiondraw.PosePhase
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
+import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.SessionSetup
 import de.creaflect.actiondraw.Showing
 import de.creaflect.actiondraw.ViewMode
@@ -222,6 +224,8 @@ class PracticeState(
         val at = now?.index ?: NO_PHASE
         if (at == lensPhase) return
         lensPhase = at
+        // A new phase, or a new pose: a flicker starts again from the pose's own picture.
+        leaveFlicker()
         val wanted = (now?.phase?.showing as? Showing.Through)?.lens
         if (wanted == null) {
             ownLensBack()
@@ -235,6 +239,98 @@ class PracticeState(
         ownLens?.let { lens.viewMode = it }
         ownLens = null
     }
+
+    // ---- A flicker (F10.2): the picture and its partner trading places ----
+
+    /**
+     * How the pose on screen flickers, or null when it does not. Where the pool holds one picture
+     * there is no next to trade places with: it trades places with its own mirror.
+     */
+    val flicker: Showing.Flicker?
+        get() = poseFlicker?.takeIf { currentPhase?.phase?.showing is Showing.Flicker }
+
+    /**
+     * How the pose flickers, whatever its clock says — so a pose whose time is up is still the
+     * flicker of two it was, for what is seen and how far the pool moves on.
+     */
+    private val poseFlicker: Showing.Flicker?
+        get() = currentStep?.phases?.firstNotNullOfOrNull { it.showing as? Showing.Flicker }
+            ?.let { if (it.partner == Partner.NEXT && pool.size < 2) it.copy(partner = Partner.MIRROR) else it }
+
+    /** Whether the flicker's second frame is up: the next picture, the mirror, the notan. */
+    var partnerShown by mutableStateOf(false)
+        private set
+
+    /** How often the frames have traded places: what a cross-fade starts from. */
+    var swaps by mutableStateOf(0)
+        private set
+
+    /** The picture a flicker of two pictures trades places with: the next of the pool. */
+    val partnerImage: File?
+        get() = poseFlicker?.takeIf { it.partner == Partner.NEXT }?.let { pool.getOrNull((index + 1) % pool.size) }
+
+    /** The picture on screen: the pose's own, or — its turn — the next one it trades places with. */
+    val shownImage: File? get() = (if (partnerShown) partnerImage else null) ?: currentImage
+
+    /** The session's own mirroring while a flicker shows the picture mirrored; null while none does. */
+    private var ownMirror: Boolean? = null
+
+    /** The frames trade places: every [Showing.Flicker.everyMs] while a flickering pose runs, not paused. */
+    fun swap() {
+        val how = flicker ?: return
+        partnerShown = !partnerShown
+        swaps++
+        when (how.partner) {
+            Partner.NEXT -> Unit
+            Partner.MIRROR -> mirrored(partnerShown)
+            Partner.NOTAN -> if (partnerShown) {
+                if (ownLens == null) ownLens = lens.viewMode
+                lens.viewMode = ViewMode.NOTAN
+            } else {
+                ownLensBack()
+            }
+        }
+    }
+
+    private fun mirrored(on: Boolean) {
+        if (on) {
+            val own = ownMirror ?: lens.mirror.also { ownMirror = it }
+            lens.mirror = !own
+        } else {
+            ownMirror?.let { lens.mirror = it }
+            ownMirror = null
+        }
+    }
+
+    /**
+     * The pose's own picture up again, mirrored as the session has it. A notan frame's lens is
+     * given back by whoever calls this: the next phase's lens, or the session's own.
+     */
+    private fun leaveFlicker() {
+        partnerShown = false
+        mirrored(false)
+    }
+
+    /** `↑`: the flicker a step faster — the plan follows, kept as last set. False where nothing flickers. */
+    fun flickerFaster(): Boolean = stepFlicker(-1)
+
+    /** `↓`: the flicker a step slower. */
+    fun flickerSlower(): Boolean = stepFlicker(1)
+
+    private fun stepFlicker(by: Int): Boolean {
+        val plan = rampPlan ?: return false
+        val how = SessionPlans.flickerOf(plan) ?: return false
+        if (currentPhase?.phase?.showing !is Showing.Flicker) return false
+        val steps = Showing.Flicker.STEPS_MS
+        val at = steps.indexOfFirst { it >= how.everyMs }.takeIf { it >= 0 } ?: steps.lastIndex
+        val next = steps.getOrNull(at + by) ?: return true
+        rampPlan = SessionPlans.withFlicker(plan, how.copy(everyMs = next))
+        if (!sessionFromBoard) lib.preferences.setPracticeSetup(currentSetup())
+        return true
+    }
+
+    /** Whether the pose flickers with the next picture: then it takes two pictures of the pool. */
+    private fun posePairs(): Boolean = poseFlicker?.partner == Partner.NEXT
 
     /**
      * `H` flips whatever the pose would show: a peek while drawing from memory, and cover on an
@@ -275,11 +371,11 @@ class PracticeState(
     val selectedCount: Int get() = candidates.size
     val unseenCount: Int get() = candidates.count { !isSeen(it) }
 
-    /** Whether the current image is flagged for redo (reads [redoTick] so the control recomposes). */
+    /** Whether the picture on screen is flagged for redo (reads [redoTick] so the control recomposes). */
     val isCurrentRedo: Boolean
         get() {
             redoTick // snapshot read: recompose when flags change
-            return currentImage?.let(::isRedo) ?: false
+            return shownImage?.let(::isRedo) ?: false
         }
 
     // ---- Seen and redo, kept with each source ----
@@ -688,14 +784,14 @@ class PracticeState(
     }
 
     /** Where the picture on screen can be taken: into Sketch, into the Lens… */
-    fun routes(): List<Route> = currentImage?.let { handoff.routes(Handed.Picture(it), Room.PRACTICE) }.orEmpty()
+    fun routes(): List<Route> = shownImage?.let { handoff.routes(Handed.Picture(it), Room.PRACTICE) }.orEmpty()
 
     /**
      * Takes the picture on screen into [to]'s room; the session waits, paused, and Back from there
      * returns to it.
      */
     fun handOff(to: Room) {
-        val picture = currentImage ?: return
+        val picture = shownImage ?: return
         isPaused = true
         handoff.send(Handed.Picture(picture), to)
     }
@@ -714,9 +810,9 @@ class PracticeState(
         sessionRoot = null
     }
 
-    /** Flag/unflag the current image for redo; persisted immediately, in its source's folder. */
+    /** Flag/unflag the picture on screen for redo — in a flicker, whichever is up; kept at once, in its source's folder. */
     fun toggleRedoCurrent() {
-        val picture = currentImage ?: return
+        val picture = shownImage ?: return
         val root = rootOf(picture) ?: return
         val redo = redoOf(root)
         val k = key(picture)
@@ -725,8 +821,13 @@ class PracticeState(
         redoTick++
     }
 
+    /** The pose's picture drawn — and in a flicker of two, the one it traded places with too. */
     private fun markCurrentSeen() {
-        val picture = currentImage ?: return
+        currentImage?.let(::markSeen)
+        if (posePairs()) partnerImage?.let(::markSeen)
+    }
+
+    private fun markSeen(picture: File) {
         val root = rootOf(picture) ?: return
         val k = key(picture)
         val seen = seenOf(root)
@@ -741,17 +842,19 @@ class PracticeState(
         }
     }
 
-    private fun advanceImage() {
-        if (index + 1 >= pool.size) {
+    /** On by [step] pictures — two after a flicker of two — or, every one shown, a new cycle. */
+    private fun advanceImage(step: Int) {
+        if (index + step >= pool.size) {
             // All candidates have now been shown -> forget their seen state and start a new cycle.
             pool = startFreshCycle(candidates)
             index = 0
         } else {
-            index += 1
+            index += step
         }
     }
 
     fun next() {
+        val step = if (posePairs()) 2 else 1
         markCurrentSeen()
         if (isRamp) {
             rampPose += 1
@@ -760,7 +863,7 @@ class PracticeState(
                 return
             }
         }
-        advanceImage()
+        advanceImage(step)
         sessionPoses += 1
         elapsedSeconds = 0
         isPaused = false
@@ -770,7 +873,8 @@ class PracticeState(
 
     fun previous() {
         if (isRamp && rampPose > 0) rampPose -= 1
-        index = (index - 1).coerceAtLeast(0)
+        // Back by the pose stepped back to: two pictures where it was a flicker of two.
+        index = (index - if (posePairs()) 2 else 1).coerceAtLeast(0)
         elapsedSeconds = 0
         isPaused = false
         referenceFlipped = false
@@ -779,6 +883,7 @@ class PracticeState(
 
     /** The session is over: whatever lens a phase put on, the session's own is back. */
     private fun leavePhases() {
+        leaveFlicker()
         ownLensBack()
         lensPhase = NEW_POSE
     }

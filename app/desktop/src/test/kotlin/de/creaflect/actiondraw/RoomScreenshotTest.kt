@@ -212,6 +212,30 @@ class RoomScreenshotTest {
     }
 
     @Test
+    fun theFlickerChosenAndRunning() = window {
+        val world = World()
+        val pictures = File(root, "pictures")
+        picture(File(pictures, "pose0.png"))
+        picture(File(pictures, "pose1.png"), tint = 0xC8D8E8)
+        world.practice.selectFolder(pictures)
+        world.practice.chooseExercise(Exercise.FLICKER)
+        world.app.showPractice()
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        onNodeWithTag("flicker").performScrollTo()
+        mainClock.advanceTimeBy(300)
+        shoot("03d-practice-flicker", Room.PRACTICE)
+
+        mainClock.autoAdvance = false // a running pose ticks for ever
+        world.practice.start()
+        mainClock.advanceTimeBy(300)
+        shoot("04f-session-flicker", null)
+        world.practice.swap()
+        mainClock.advanceTimeBy(100)
+        shoot("04g-session-flicker-partner", null)
+    }
+
+    @Test
     fun aPoseInPhases() = window {
         val world = World()
         val pictures = File(root, "pictures")

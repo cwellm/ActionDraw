@@ -56,10 +56,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.creaflect.actiondraw.Partner
 import de.creaflect.actiondraw.RampStep
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.SessionPlan
 import de.creaflect.actiondraw.SessionPlans
+import de.creaflect.actiondraw.Showing
 import de.creaflect.actiondraw.Stage
 import de.creaflect.actiondraw.ViewMode
 import de.creaflect.actiondraw.practice.PracticeState
@@ -191,8 +193,12 @@ internal fun TimingPanel(state: PracticeState, modifier: Modifier) {
             val stages = SessionPlans.stagesOf(plan)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SelectChip("Fixed time", plan == null) { state.rampPlan = null }
-                // A staged study of the person's own is still a staged study: its chip stays lit.
-                SessionPlans.ALL.forEach { p -> SelectChip(p.name, plan == p || (p == SessionPlans.STAGED && stages != null)) { state.rampPlan = p } }
+                // A plan of the person's own made from a built-in — stages, a flicker changed — keeps its chip lit.
+                SessionPlans.ALL.forEach { p ->
+                    SelectChip(p.name, plan == p || plan?.name?.substringBefore(" · ") == p.name, tag = "plan-" + p.name.lowercase().replace(' ', '-')) {
+                        state.rampPlan = p
+                    }
+                }
             }
             if (plan == null) {
                 IntervalSelector(seconds = state.intervalSeconds, onChange = { state.intervalSeconds = it })
@@ -206,6 +212,10 @@ internal fun TimingPanel(state: PracticeState, modifier: Modifier) {
                         color = Design.colors.muted,
                     )
                 }
+            }
+            val flicker = SessionPlans.flickerOf(plan)
+            if (flicker != null && plan != null) {
+                FlickerEditor(flicker) { how -> state.rampPlan = SessionPlans.withFlicker(plan, how) }
             }
             if (stages != null && plan != null) {
                 // A staged study's lenses are its stages': chosen here, each with its share of the pose.
@@ -342,6 +352,36 @@ private fun SourcesMenu(state: PracticeState, expanded: Boolean, onDismiss: () -
                 Spacer(Modifier.width(8.dp))
                 Text("Add " + board.name)
             }
+        }
+    }
+}
+
+/**
+ * How a flicker goes (F10.2): what the picture trades places with — the next picture, its mirror,
+ * its notan — how often, from 0.35 s (never three swaps a second) to 5 s, and cut or faded.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FlickerEditor(how: Showing.Flicker, onChange: (Showing.Flicker) -> Unit) {
+    Overline("Flicker")
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("flicker")) {
+        Text("Trades places with", fontSize = 12.sp, color = Design.colors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Partner.entries.forEach { partner ->
+                SelectChip(partnerWords(partner).replaceFirstChar { it.uppercase() }, how.partner == partner, tag = "flicker-partner-" + partner.name.lowercase()) {
+                    onChange(how.copy(partner = partner))
+                }
+            }
+        }
+        Text("Every", fontSize = 12.sp, color = Design.colors.muted)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Showing.Flicker.STEPS_MS.forEach { ms ->
+                SelectChip(SessionPlans.seconds(ms), how.everyMs == ms, tag = "flicker-every-$ms") { onChange(how.copy(everyMs = ms)) }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SelectChip("Cut", !how.fade, tag = "flicker-cut") { onChange(how.copy(fade = false)) }
+            SelectChip("Fade", how.fade, tag = "flicker-fade") { onChange(how.copy(fade = true)) }
         }
     }
 }

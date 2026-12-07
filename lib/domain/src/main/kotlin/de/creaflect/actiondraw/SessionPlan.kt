@@ -10,6 +10,39 @@ sealed interface Showing {
 
     /** The picture through [lens] while the phase lasts — a staged study's masses, its contour. */
     data class Through(val lens: ViewMode) : Showing
+
+    /**
+     * The picture and its [partner] trading places every [everyMs] (F10.2): the next picture, or
+     * the picture's own mirror or notan — cut from one to the other, or [fade]d. What stays is
+     * what to draw.
+     */
+    data class Flicker(val partner: Partner, val everyMs: Int = DEFAULT_MS, val fade: Boolean = false) : Showing {
+        init {
+            require(everyMs in FASTEST_MS..SLOWEST_MS) { "a flicker swaps no faster than $FASTEST_MS ms, no slower than $SLOWEST_MS: $everyMs" }
+        }
+
+        companion object {
+            /** Not faster: under three swaps a second, so a flicker never flashes. */
+            const val FASTEST_MS = 350
+            const val SLOWEST_MS = 5000
+            const val DEFAULT_MS = 1000
+
+            /** The swaps the panel offers, and that the arrow keys step through in a pose. */
+            val STEPS_MS = listOf(350, 500, 750, 1000, 1500, 2000, 3000, 5000)
+        }
+    }
+}
+
+/** What a flicker's picture trades places with. */
+enum class Partner {
+    /** The next picture of the pool: two pictures, a pose. */
+    NEXT,
+
+    /** The picture mirrored: where it leans, and where you do. */
+    MIRROR,
+
+    /** The picture in notan: the masses against the detail. */
+    NOTAN,
 }
 
 /** One phase of a pose: [seconds] long, showing [showing]. */
@@ -70,6 +103,9 @@ data class SessionPlan(val name: String, val steps: List<RampStep>) {
 
     /** True when any pose shows the picture through a lens of its own for a while: a staged study. */
     val hasLensPhases: Boolean get() = steps.any { step -> step.phases.any { it.showing is Showing.Through } }
+
+    /** True when any pose flickers: two frames trading places. */
+    val hasFlicker: Boolean get() = steps.any { step -> step.phases.any { it.showing is Showing.Flicker } }
 }
 
 /**
@@ -117,7 +153,43 @@ object SessionPlans {
     /** One pose in stages (F10.3): notan for the masses, edge for the contour, then the full picture. */
     val STAGED: SessionPlan = staged(STAGES)
 
-    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY, STAGED)
+    const val FLICKER_NAME = "Flicker"
+
+    /** How a flicker starts: the next picture, every second, cut. */
+    val FLICKER_DEFAULT = Showing.Flicker(Partner.NEXT)
+
+    /** Two pictures trading places every second (F10.2): four poses of two minutes, two of four. Draw what stays. */
+    val FLICKER: SessionPlan = SessionPlan(FLICKER_NAME, listOf(flickerLeg(120, 4, FLICKER_DEFAULT), flickerLeg(240, 2, FLICKER_DEFAULT)))
+
+    /** A flicker warm-up: four minute-long flickers, then three ordinary poses of two minutes — flicker among poses. */
+    val FLICKER_WARMUP: SessionPlan = SessionPlan("Flicker warm-up", listOf(flickerLeg(60, 4, FLICKER_DEFAULT), RampStep(120, 3)))
+
+    val ALL: List<SessionPlan> = listOf(QUICK_WARMUP, CLASSIC_GESTURE, LONG_STUDIES, FROM_MEMORY, STAGED, FLICKER, FLICKER_WARMUP)
+
+    private fun flickerLeg(seconds: Int, count: Int, how: Showing.Flicker) = RampStep(seconds, count, listOf(PosePhase(seconds, how)))
+
+    /** How [plan] flickers, read off its first flickering phase; null when it does not. */
+    fun flickerOf(plan: SessionPlan?): Showing.Flicker? =
+        plan?.steps?.firstNotNullOfOrNull { step -> step.phases.firstNotNullOfOrNull { it.showing as? Showing.Flicker } }
+
+    /**
+     * [plan] with every flicker in it flickering [how], its other poses as they are: a built-in as
+     * this version has it where that is what comes out, else a plan of its own, named by how it
+     * flickers.
+     */
+    fun withFlicker(plan: SessionPlan, how: Showing.Flicker): SessionPlan {
+        val steps = plan.steps.map { step -> step.copy(phases = step.phases.map { if (it.showing is Showing.Flicker) it.copy(showing = how) else it }) }
+        val base = plan.name.substringBefore(" · ")
+        ALL.firstOrNull { it.name == base && it.steps == steps }?.let { return it }
+        return SessionPlan("$base · ${flickerWords(how)}", steps)
+    }
+
+    /** How a flicker goes, in words: "mirror · 0.5 s · fade". */
+    fun flickerWords(how: Showing.Flicker): String =
+        listOf(how.partner.name.lowercase(), seconds(how.everyMs), if (how.fade) "fade" else "cut").joinToString(" · ")
+
+    /** [ms] as seconds the way the panel says them: "0.35 s", "1 s", "1.5 s". */
+    fun seconds(ms: Int): String = (if (ms % 1000 == 0) "${ms / 1000}" else (ms / 1000f).toString().trimEnd('0')) + " s"
 
     /**
      * A staged study: each pose of [legs] (seconds × how many) through [stages], each a share of it
@@ -186,11 +258,16 @@ object PlanText {
         Showing.Picture -> "picture"
         Showing.Away -> "away"
         is Showing.Through -> showing.lens.name
+        is Showing.Flicker -> "flicker/${showing.partner.name}/${showing.everyMs}/${if (showing.fade) "fade" else "cut"}"
     }
 
-    private fun showing(word: String): Showing = when (word) {
-        "picture" -> Showing.Picture
-        "away" -> Showing.Away
+    private fun showing(word: String): Showing = when {
+        word == "picture" -> Showing.Picture
+        word == "away" -> Showing.Away
+        word.startsWith("flicker/") -> word.split('/').let { (_, partner, every, cut) ->
+            require(cut == "fade" || cut == "cut") { "cut or fade: $cut" }
+            Showing.Flicker(Partner.valueOf(partner), every.toInt(), fade = cut == "fade")
+        }
         else -> Showing.Through(ViewMode.valueOf(word))
     }
 }

@@ -971,12 +971,33 @@ one*, *How the rooms hand things over*) and the design canvas.
   the way back inside the window, the name keeping its room — and in `RoomScreenshotTest` at
   720 dp. Broken on purpose and seen red after a no-op control stayed green: 11 guards — the header never folding, no room kept for the name, the arrangements only measured found too, the semantics not following the fold, no fold at the width the app opens, no More at the narrowest; Open, a pin, the layout and the way on under their menus doing nothing, and the layout's menu named for none
 
-### ⬜ F10.2 Flicker (Wechselzeichnung)
-- Two or more pictures trade places at an interval (1 s by default, 0.25–5 s), as a hard cut or a
-  short cross-fade
-- From a board selection of two or more, or as a kind of ramp leg, so a plan can mix flicker with
-  ordinary poses
-- Variants: a picture and its mirror (asymmetry jumps out), a picture and its notan
+### ✅ F10.2 Flicker (Wechselzeichnung)
+- ✅ The picture and its partner trade places at an interval (2026-12-07): 1 s by default, 0.35–5 s
+  — not the 0.25 s first thought of, which is four swaps a second; under three, a flicker never
+  flashes — as a hard cut or a short cross-fade (`Showing.Flicker`, a kind of phase). The fade
+  keeps the frame before as it was last drawn and lets it go over the new one: two recorded
+  graphics layers taking turns (`crossfadeOnSwap`); under *Reduce motion* a fade is a cut
+- ✅ Two pictures a pose: the pose's picture and the next of the pool, both counted as drawn, the
+  pool moving on — and back — by two. From the picker's choice, or a board's selection when the
+  board's session is a flicker. A single picture trades places with its mirror
+- ✅ Variants: a picture and its mirror (asymmetry jumps out — the other way round from the
+  session's own mirroring), a picture and its notan (the session's own lens comes back after, and
+  a board remembers that one, never the notan frame)
+- ✅ The *Flicker* card is no longer *coming*: the *Flicker* plan (four poses of two minutes, two
+  of four), or a flicker of the person's own kept. As a kind of ramp leg, a plan can mix flicker
+  with ordinary poses: *Flicker warm-up*, four minute-long flickers, then three ordinary poses
+- ✅ On the timing panel: what it trades places with, how often, cut or fade (`FlickerEditor`); a
+  changed flicker is a plan of its own (`SessionPlans.withFlicker`, named by how it flickers), kept
+  for the next start and on a board, back to the built-in when set as it comes
+- ✅ In a pose: `↑` / `↓` a step faster or slower — the plan follows, kept as last set — and only
+  while the pose flickers; Space stops it on the frame that is up; `R` flags the picture that is
+  up; a pose past its time stops flickering, its own picture up. Under the ensō: *Flicker with the
+  next picture, every 1 s — ↑ faster · ↓ slower*
+- ✅ Tests: `FlickerTest` (11: pairs and the pool, mirror and notan, a single picture, redo, the
+  arrows, past its time, the card, the panel, swaps on their own and paused, the next picture on
+  screen, a cut and a fade read off the screen), `SessionPlanTest` (+3), `PracticeTest` (the card can
+  be chosen); drawn as `03d-practice-flicker`, `04f-session-flicker`, `04g-session-flicker-partner`.
+  GUARDS
 
 ### ✅ F10.3 Staged studies — shaped from F+.4
 - ✅ The lens changes during the pose — notan for the masses, edge for the contour, then the full

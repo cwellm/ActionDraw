@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.Room
+import de.creaflect.actiondraw.SessionPlans
 import de.creaflect.actiondraw.practice.PracticeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -94,10 +95,28 @@ fun SessionScreen(
         }
     }
 
-    val current = state.currentImage
-    val bitmap: ImageBitmap? by produceState<ImageBitmap?>(null, current) {
-        value = current?.let { f ->
+    val pose = state.currentImage
+    val poseBitmap: ImageBitmap? by produceState<ImageBitmap?>(null, pose) {
+        value = pose?.let { f ->
             withContext(Dispatchers.IO) { runCatching { state.pictures.decode(f)?.toComposeImageBitmap() }.getOrNull() }
+        }
+    }
+    // A flicker of two: the next picture decoded beside it, so a swap shows it at once.
+    val partner = state.partnerImage
+    val partnerBitmap: ImageBitmap? by produceState<ImageBitmap?>(null, partner) {
+        value = partner?.let { f ->
+            withContext(Dispatchers.IO) { runCatching { state.pictures.decode(f)?.toComposeImageBitmap() }.getOrNull() }
+        }
+    }
+    val current = state.shownImage
+    val bitmap = if (partner != null && current == partner) partnerBitmap else poseBitmap
+    // The frames trade places while a flickering pose runs; paused, the one up stays.
+    val flicker = state.flicker
+    LaunchedEffect(flicker, state.isPaused, state.index, state.rampPose) {
+        if (flicker == null || state.isPaused) return@LaunchedEffect
+        while (true) {
+            delay(flicker.everyMs.toLong())
+            state.swap()
         }
     }
     val receded = remember { mutableStateOf(false) }
@@ -575,11 +594,18 @@ private fun ImageArea(state: PracticeState, bitmap: ImageBitmap?, current: File?
             fade.animateTo(1f, tween(PHASE_FADE_MS))
         }
     }
+    // A flicker that fades: the frame before goes out over the one now, briefly — not under reduced motion.
+    val flicker = state.flicker
+    val crossfade = if (flicker != null && flicker.fade && !reduced) {
+        Modifier.crossfadeOnSwap(state.swaps, (flicker.everyMs / 3).coerceAtMost(FLICKER_FADE_MS))
+    } else {
+        Modifier
+    }
     LensView(
         state.lens,
         bitmap,
         current,
-        modifier.graphicsLayer { alpha = fade.value },
+        modifier.graphicsLayer { alpha = fade.value }.then(crossfade),
         veil = if (state.referenceHidden) { { MemoryVeil() } } else null,
     )
 }
@@ -589,6 +615,9 @@ private class PhaseSeen {
     var pose: Pair<Int, Int>? = null
     var phase: Int? = null
 }
+
+/** The longest a flicker's cross-fade takes: a third of the swap, at most this. */
+private const val FLICKER_FADE_MS = 220
 
 /** How far the picture dips between phases, and how long it takes to come back. */
 private const val PHASE_DIP = 0.3f
@@ -623,6 +652,7 @@ internal fun poseNote(state: PracticeState): String? = when {
 /** The phase a pose is in, and the one to come: "Notan — Edge in 12s"; the last, "Edge — to the end". */
 internal fun phaseNote(state: PracticeState): String? {
     val now = state.currentPhase ?: return null
+    state.flicker?.let { how -> return "Flicker with ${partnerWords(how.partner)}, every ${SessionPlans.seconds(how.everyMs)} — ↑ faster · ↓ slower" }
     val next = state.posePhases.getOrNull(now.index + 1)
     return phaseName(now.phase.showing) + " — " + (next?.let { phaseName(it.showing) + " in ${now.remainingSeconds}s" } ?: "to the end")
 }

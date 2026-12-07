@@ -137,4 +137,39 @@ class SessionPlanTest {
         assertFailsWith<IllegalArgumentException>("one stage is no stages") { SessionPlans.staged(listOf(Stage(ViewMode.NOTAN, 100))) }
         assertFailsWith<IllegalArgumentException>("a stage of nothing") { SessionPlans.staged(listOf(Stage(ViewMode.NOTAN, 100), Stage(ViewMode.EDGE, 0))) }
     }
+
+    // ---- Flicker (F10.2) ----
+
+    @Test
+    fun theFlickerPlansFlickerAndOneMixesWithOrdinaryPoses() {
+        assertTrue(SessionPlans.FLICKER in SessionPlans.ALL && SessionPlans.FLICKER_WARMUP in SessionPlans.ALL)
+        assertEquals(SessionPlans.FLICKER_DEFAULT, SessionPlans.flickerOf(SessionPlans.FLICKER))
+        assertEquals(Showing.Flicker(Partner.NEXT, 1000, fade = false), SessionPlans.FLICKER_DEFAULT, "the next picture, every second, cut")
+        assertTrue(SessionPlans.FLICKER_WARMUP.hasFlicker)
+        assertEquals(emptyList(), SessionPlans.FLICKER_WARMUP.steps.last().phases, "then ordinary poses: flicker among poses")
+        assertNull(SessionPlans.flickerOf(SessionPlans.CLASSIC_GESTURE))
+        assertFalse(SessionPlans.FLICKER.hasLensPhases, "a flicker is no staged study")
+        assertNull(SessionPlans.stagesOf(SessionPlans.FLICKER))
+    }
+
+    @Test
+    fun aFlickerSwapsNoFasterThanUnderThreeTimesASecond() {
+        assertFailsWith<IllegalArgumentException> { Showing.Flicker(Partner.NEXT, everyMs = 349) }
+        assertFailsWith<IllegalArgumentException> { Showing.Flicker(Partner.NEXT, everyMs = 5001) }
+        assertTrue(Showing.Flicker.STEPS_MS.all { it in Showing.Flicker.FASTEST_MS..Showing.Flicker.SLOWEST_MS })
+        assertEquals(listOf("0.35 s", "0.5 s", "1 s", "1.5 s", "5 s"), listOf(350, 500, 1000, 1500, 5000).map(SessionPlans::seconds))
+    }
+
+    @Test
+    fun aFlickerChangedIsAPlanOfItsOwnAndBackToTheBuiltInAgain() {
+        val mirror = Showing.Flicker(Partner.MIRROR, 500, fade = true)
+        val changed = SessionPlans.withFlicker(SessionPlans.FLICKER_WARMUP, mirror)
+        assertEquals("Flicker warm-up · mirror · 0.5 s · fade", changed.name)
+        assertEquals(mirror, SessionPlans.flickerOf(changed))
+        assertEquals(SessionPlans.FLICKER_WARMUP.steps.last(), changed.steps.last(), "the ordinary poses as they were")
+        assertEquals(changed, PlanText.parse(PlanText.of(changed)), "kept by its text")
+        assertEquals(SessionPlans.FLICKER_WARMUP, SessionPlans.withFlicker(changed, SessionPlans.FLICKER_DEFAULT), "as it comes: the built-in again")
+        listOf("120x4=120 flicker/NEXT/100/cut|too fast", "120x4=120 flicker/NEXT/1000/blink|neither", "120x4=120 flicker/SIDEWAYS/1000/cut|no partner")
+            .forEach { assertNull(PlanText.parse(it), it) }
+    }
 }
