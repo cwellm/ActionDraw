@@ -20,6 +20,62 @@ Background documents: [ACTIONDRAW_EXTENSION.md](ACTIONDRAW_EXTENSION.md) (explor
 
 ---
 
+## 🔄 M12 — Colour and contrast (on top: next)
+
+A seventh room on the palette, for choosing colours: the wheel with its harmonies — as Adobe
+Color has it (color.adobe.com/create/color-wheel) and as the harmony charts describe them
+(Wikipedia's *Harmony (color)*, The Color Atlas's *Color harmony relationships*) — palettes side
+by side, and a contrast checker. Everything on one screen at once, and every colour's hex a click
+away from the clipboard. Asked for on 2026-12-29, and put on top of the roadmap at the person's
+wish. None of the three sources gives angles; the placements below are the usual ones, and both
+wheels the sources name are offered.
+
+### ⬜ F13.1 The room
+- ⬜ **Colour** on the palette: a seventh well, in its own pigment — dioxazine violet, the one
+  hue the six pigments leave off the wheel; the room's header, Esc home, and the room as it was
+  left when it is opened again, wheel, palettes and checker
+- ⬜ Everything on one screen at the size the app opens at (1120 dp): the wheel, every harmony
+  of the base colour, the palettes, the contrast checker — nothing behind a menu
+
+### ⬜ F13.2 The wheel and its harmonies
+- ⬜ Two wheels: the **painter's** (red, yellow, blue — red's complement is green, yellow's
+  violet, blue's orange; the default, as on Adobe's wheel and the charts') and **light's** (RGB/HSB
+  — red's complement is cyan)
+- ⬜ The base colour picked on the wheel (round = hue, out from the centre = saturation), its
+  brightness on a slider, or typed or pasted as hex
+- ⬜ The harmonies, each placed from the base on the chosen wheel: complementary (2), analogous
+  (5), triad (3), split complementary (3), double split complementary (5), compound (4), square
+  (4), tetradic — the rectangle (4), monochromatic (one hue's tints and shades, 5), shades (5),
+  and custom (every colour free); a spread for those with an angle in them; any of a harmony's
+  markers dragged turns the whole harmony
+- ⬜ Every harmony of the base colour at once, a row each; a click takes one for the palette
+
+### ⬜ F13.3 Hex values, ready to copy
+- ⬜ Every swatch shows its hex, its RGB and its value (L*); a click copies the hex, a palette's
+  *Copy* copies all of them, one per line
+
+### ⬜ F13.4 Palettes side by side
+- ⬜ *Add a palette*: up to four, one below the other, each with its own base, harmony and spread
+  — two monochromatic ones, a warm one and a cool one; the wheel works on the one chosen, the
+  others' markers faint on it; a palette taken away again; all of them kept between runs
+- ⬜ *Values*: every swatch as the grey of its lightness, to see a palette's value structure
+
+### ⬜ F13.5 The contrast checker
+- ⬜ Text and background, typed as hex or taken from any swatch; the WCAG 2 contrast ratio and
+  its verdicts — AA and AAA for normal and for large text, 3:1 for shapes and controls — over
+  a sample of the text on the background; swapped with one click
+- ⬜ The value contrast a drawing needs: both colours' lightness (CIE L*), how far apart they
+  are, and the pair in grey
+- ⬜ Every pair of the chosen palette at a glance, as a grid of ratios; a click puts the pair
+  into the checker
+
+### ⬜ F13.6 Later
+- ⬜ A picture's colours as a palette, handed over from the Lens, a board or a session
+- ⬜ A palette onto a board as a card; out as GPL, ASE or CSS
+- ⬜ How a palette reads to colour-blind eyes
+
+---
+
 ## ✅ M0 — Practice core (shipped)
 
 ### ✅ Timed reference sessions
