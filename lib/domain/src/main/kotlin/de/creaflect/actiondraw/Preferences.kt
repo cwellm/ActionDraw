@@ -98,6 +98,11 @@ interface Preferences {
 
     fun setLeadPresetsJson(json: String)
 
+    /** The Colour room as it was left — its wheel, palettes and checker — as the room encodes it; null until it first changed. */
+    fun colourRoomJson(): String?
+
+    fun setColourRoomJson(json: String)
+
     /** The glass as it was last settled — chosen or put away — or null until it first was. */
     fun glass(): GlassSetting?
 

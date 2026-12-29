@@ -165,6 +165,10 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
 
     override fun setLeadPresetsJson(json: String) = set(KEY_LEAD_PRESETS, json)
 
+    override fun colourRoomJson(): String? = runCatching { read().getProperty(KEY_COLOUR_ROOM)?.takeIf { it.isNotBlank() } }.getOrNull()
+
+    override fun setColourRoomJson(json: String) = set(KEY_COLOUR_ROOM, json)
+
     override fun glass(): GlassSetting? = runCatching {
         val props = read()
         val optic = props.getProperty(KEY_GLASS_OPTIC)?.takeIf { it.isNotBlank() } ?: return null
@@ -258,6 +262,7 @@ internal class Settings(private val dirs: AppDirs = AppDirs.current) : Preferenc
         private const val KEY_RECENT_COLLAGE = "recentCollage"
         private const val MAX_RECENT_COLLAGES = 12
         private const val KEY_LEAD_PRESETS = "leadPresets"
+        private const val KEY_COLOUR_ROOM = "colourRoom"
         private const val KEY_RECENT_BOARD = "recentBoard"
         private const val MAX_RECENT_BOARDS = 5
         private const val KEY_GLASS_OPTIC = "glassOptic"

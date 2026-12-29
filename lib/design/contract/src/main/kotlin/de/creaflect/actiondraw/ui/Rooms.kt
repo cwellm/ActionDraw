@@ -24,7 +24,7 @@ val Room.pigment: Pigment
     get() = LocalDesign.current.pigmentOf(this)
 
 /** The wells round the palette, clockwise from the top. */
-val PALETTE_ORDER = listOf(Room.PRACTICE, Room.LENS, Room.SKETCH, Room.COLLAGE, Room.CONCEPTS, Room.BOARDS)
+val PALETTE_ORDER = listOf(Room.PRACTICE, Room.LENS, Room.COLOUR, Room.SKETCH, Room.COLLAGE, Room.CONCEPTS, Room.BOARDS)
 
 /** A dab's seed per room, so each room's dab keeps its own shape everywhere it appears. */
 val Room.seed: Int get() = ordinal * 31 + 5

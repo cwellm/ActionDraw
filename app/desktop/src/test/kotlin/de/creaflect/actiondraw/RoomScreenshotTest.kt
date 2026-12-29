@@ -26,6 +26,8 @@ import de.creaflect.actiondraw.board.BoardLayouts
 import de.creaflect.actiondraw.board.NoteKind
 import de.creaflect.actiondraw.collage.Spot
 import de.creaflect.actiondraw.collage.Tool
+import de.creaflect.actiondraw.colour.Rule
+import de.creaflect.actiondraw.colour.Wheel
 import de.creaflect.actiondraw.lens.LensLayout
 import de.creaflect.actiondraw.practice.PracticePage
 import de.creaflect.actiondraw.ui.Atelier
@@ -571,5 +573,24 @@ class RoomScreenshotTest {
         val window = onAllNodes(isRoot()).onFirst().fetchSemanticsNode().boundsInRoot
         assertTrue(back.right <= window.right + 0.5f, "the way back inside the window: ${back.right} of ${window.right}")
         onNodeWithTag("lens-layout-menu").assertExists()
+    }
+
+    /** The Colour room (M12): two monochromatic palettes on the painter's wheel, then a triad on light's, as its values. */
+    @Test
+    fun theColourRoomWithTwoPalettesAndAsValues() = window {
+        val world = World()
+        val colour = world.rooms.colour
+        colour.setRule(Rule.MONOCHROMATIC)
+        colour.addPalette()
+        world.app.enter(Screen.Colour)
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        shoot("20-colour", Room.COLOUR)
+        colour.choose(0)
+        colour.setRule(Rule.TRIAD)
+        colour.useWheel(Wheel.LIGHT)
+        colour.toggleValues()
+        mainClock.advanceTimeBy(500)
+        shoot("21-colour-values", Room.COLOUR)
     }
 }

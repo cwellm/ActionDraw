@@ -4,6 +4,8 @@ import de.creaflect.actiondraw.board.BoardHost
 import de.creaflect.actiondraw.board.BoardState
 import de.creaflect.actiondraw.collage.CollageHost
 import de.creaflect.actiondraw.collage.CollageState
+import de.creaflect.actiondraw.colour.ColourHost
+import de.creaflect.actiondraw.colour.ColourRoomState
 import de.creaflect.actiondraw.concept.ConceptHost
 import de.creaflect.actiondraw.concept.ConceptState
 import de.creaflect.actiondraw.handoff.Handed
@@ -125,6 +127,9 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
         concepts = concepts,
         handoff = handoff,
     )
+
+    /** The Colour room chooses colours: it keeps itself among the preferences, and copies to the clipboard. */
+    val colour: ColourRoomState = ColourRoomState(lib.preferences, ColourHost { app.back(Screen.Colour) }, clipboard = host.clipboard)
 
     /** The rooms that take what others hand them: drawing first, then composing, then looking, then comparing. */
     private fun receivers(): List<Receiver> = listOf(sketch, collage, lens, practice)

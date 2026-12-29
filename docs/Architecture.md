@@ -25,7 +25,7 @@ flowchart TB
   end
   subgraph LIB["lib"]
     subgraph UI["UI kit"]
-      features[":lib:feature:*<br/>practice · board · concept · sketch · lens · collage"]
+      features[":lib:feature:*<br/>practice · board · concept · sketch · lens · collage · colour"]
       lens[":lib:lens<br/>lenses · knobs · grids · the glass · forms"]
       atelier[":lib:design:atelier<br/>the default design system"]
       contract[":lib:design:contract<br/>tokens · materials · chrome · RoomTheme"]
@@ -164,6 +164,7 @@ with the domain's `Lib`, which the app makes from `data` and hands in.
 | `:lib:feature:sketch` | `SketchState` — a `Receiver` of the hand-off seam — and `sketch/ui` |
 | `:lib:feature:lens` | new (F10.1): the Lens room — `LensRoomState`, a `Receiver` of the hand-off seam, its host `LensHost`, and `lens/ui` |
 | `:lib:feature:collage` | new (F10.6): the Collage room — `CollageState`, a `Receiver` of the hand-off seam, its host `CollageHost`, the pieces' geometry (`Pieces.kt`), cutting, tearing and tape's strips (`Cuts.kt`: an outline divided along a path, in plain Kotlin), and `collage/ui` — the mat, the pieces list, the source drawer over the domain's `BoardSource` and `ConceptSource`, and `drawCollage`, the collage drawn flat as a PNG for the ways out, which go along the hand-off seam as the picture saved beside it |
+| `:lib:feature:colour` | new (M12): the Colour room — the colour arithmetic in plain Kotlin (`Colours.kt`: hex, HSB, the painter's and light's wheels, WCAG 2's contrast ratio, CIE L*), the harmonies (`Harmony.kt`), `Palette`, `ColourRoomState` kept as JSON among the preferences, its host `ColourHost`, and `colour/ui` — the wheel drawn per pixel on the processor, the palettes, the contrast checker. It takes nothing from another room and hands nothing on |
 | `:app:desktop` | `Main` (the windows), `App` (the palette, the room on screen in its `RoomTheme`), `Rooms` (the rooms put together, F11.11, and the hand-off seam built from them, F10.7), `Keys`, `AppState` (the way between the rooms, and Back through every hand-off), the settings sheet; the desktop's sides of the host contracts — `AwtClipboard`, `DesktopBrowser`, `SwingFileDialogs`, `SystemPreferences`, the pen delivered on the UI thread |
 | `:device:pen` | `PenSource`'s Windows side, `WindowsPointerSource` (F11.5, F11.7) |
 

@@ -10,6 +10,8 @@ A small desktop tool for **action drawing**, in three parts:
   its own, with pictures, notes, links and Markdown documents, linked onto any number of boards.
 - **Live Sketch** — a page, a pencil, a colour, a pen: sketch with pressure and speed as with
   graphite, undo, save the picture with its strokes, hand it to a board or a concept.
+- **Colour** — the colour wheel with its harmonies, palettes side by side and a contrast
+  checker, every colour's hex a click away from the clipboard.
 
 Built with Compose for Desktop (Kotlin/JVM), so the same code runs on Windows and Linux
 (e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md). To build it and
@@ -581,6 +583,35 @@ pieces as they lie, without their shadows, on paper, cut to the space they cover
 `<name>.png` beside the collage, again as it is now each time. *Add a picture…* and *Paste* are in
 *Collage ▾* too.
 
+## Colour — harmonies and contrast
+
+A room for choosing colours, with everything on one screen at once. On the left the **wheel**:
+round it the hues, out from its centre the saturation, at the brightness of the slider below it.
+The **painter's wheel** is the default — red, yellow and blue a third of the way round, so red's
+complement is green, yellow's violet and blue's orange, as on a paintbox and on Adobe Color's
+wheel; **light's wheel** (RGB, HSB) puts cyan across from red. A press on the wheel puts the base
+colour there; a press on one of the palette's markers takes it, and dragging it turns the whole
+harmony. Or type or paste the base as hex (`#3A6EA6`, or `#36A` and Enter).
+
+Under the wheel, **every harmony of the base colour** at once, a row each — analogous,
+monochromatic, triad, complementary, split complementary, double split complementary, square,
+tetradic, compound, shades — and **custom**, where every colour is dragged on its own; a click
+takes one for the palette. Those with an angle in them have a **spread**.
+
+In the middle the **palettes**, one below the other, up to four: each colour with its hex, its
+RGB and its value (L*). **A click on a colour copies its hex**; *Copy all* copies the palette's,
+one per line; a right click copies it as CSS or puts it into the checker. *+ Add a palette* adds
+one from the colour across the wheel, with the same harmony — two monochromatic ones side by
+side, a warm one and a cool one; a click on a palette gives it the wheel, where the others' markers
+show faintly. **Values** shows every swatch as the grey of its lightness.
+
+On the right the **contrast checker**: text and background, as hex or picked from the palette,
+black or white; a sample of the text on the background; WCAG 2's contrast ratio, cut and never
+rounded, and what it passes — AA and AAA for normal and large text, 3:1 for shapes and controls;
+both colours' lightness and how far apart they are, with the pair in grey — what holds apart in
+a drawing; and every pair of the chosen palette as a grid of ratios, a click putting one into the
+checker. The room is kept as it was left.
+
 ## Keyboard shortcuts
 
 ### Session
@@ -678,6 +709,14 @@ on the lens chosen.
 | `Ctrl+S` | save the collage as a picture beside it |
 | `Ctrl+Z` / `Ctrl+Y` | undo · redo |
 | `Esc` | drop the cut · let go of the piece · Move again · back |
+
+### Colour
+
+| Key | Action |
+|---|---|
+| click a colour | copy its hex (right click: as CSS, or into the checker) |
+| `Enter` in a hex field | take the short form too (`#36A`) |
+| `Esc` | back where you came from |
 
 ## Going online
 

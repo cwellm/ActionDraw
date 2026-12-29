@@ -30,44 +30,54 @@ away from the clipboard. Asked for on 2026-12-29, and put on top of the roadmap 
 wish. None of the three sources gives angles; the placements below are the usual ones, and both
 wheels the sources name are offered.
 
-### ⬜ F13.1 The room
-- ⬜ **Colour** on the palette: a seventh well, in its own pigment — dioxazine violet, the one
+### ✅ F13.1 The room
+- ✅ **Colour** on the palette: a seventh well, in its own pigment — dioxazine violet, the one
   hue the six pigments leave off the wheel; the room's header, Esc home, and the room as it was
-  left when it is opened again, wheel, palettes and checker
-- ⬜ Everything on one screen at the size the app opens at (1120 dp): the wheel, every harmony
-  of the base colour, the palettes, the contrast checker — nothing behind a menu
+  left when it is opened again, wheel, palettes and checker (`:lib:feature:colour`, `ColourRoomState`
+  kept as JSON among the preferences; the well sits between the Lens and Sketch)
+- ✅ Everything on one screen at the size the app opens at (1120 dp): the wheel, every harmony
+  of the base colour, the palettes, the contrast checker — nothing behind a menu; held by a test
+  that every harmony, every swatch, every verdict and the last cell of the pair grid are on screen
+  whole at 1120 × 760 dp, and that no text is cut off
 
-### ⬜ F13.2 The wheel and its harmonies
-- ⬜ Two wheels: the **painter's** (red, yellow, blue — red's complement is green, yellow's
+### ✅ F13.2 The wheel and its harmonies
+- ✅ Two wheels: the **painter's** (red, yellow, blue — red's complement is green, yellow's
   violet, blue's orange; the default, as on Adobe's wheel and the charts') and **light's** (RGB/HSB
   — red's complement is cyan)
-- ⬜ The base colour picked on the wheel (round = hue, out from the centre = saturation), its
+- ✅ The base colour picked on the wheel (round = hue, out from the centre = saturation), its
   brightness on a slider, or typed or pasted as hex
-- ⬜ The harmonies, each placed from the base on the chosen wheel: complementary (2), analogous
+- ✅ The harmonies, each placed from the base on the chosen wheel: complementary (2), analogous
   (5), triad (3), split complementary (3), double split complementary (5), compound (4), square
   (4), tetradic — the rectangle (4), monochromatic (one hue's tints and shades, 5), shades (5),
   and custom (every colour free); a spread for those with an angle in them; any of a harmony's
   markers dragged turns the whole harmony
-- ⬜ Every harmony of the base colour at once, a row each; a click takes one for the palette
+- ✅ Every harmony of the base colour at once, a row each; a click takes one for the palette
+- ✅ The wheel is drawn per pixel on the processor, once per change of wheel or brightness — not as
+  a shader, after the forms' first-frame hang (F10.11); the painter's wheel is light's hue mapped
+  through six landmarks (red, orange, yellow, green, blue, violet), even between them
 
-### ⬜ F13.3 Hex values, ready to copy
-- ⬜ Every swatch shows its hex, its RGB and its value (L*); a click copies the hex, a palette's
+### ✅ F13.3 Hex values, ready to copy
+- ✅ Every swatch shows its hex, its RGB and its value (L*); a click copies the hex, a palette's
   *Copy* copies all of them, one per line
 
-### ⬜ F13.4 Palettes side by side
-- ⬜ *Add a palette*: up to four, one below the other, each with its own base, harmony and spread
+### ✅ F13.4 Palettes side by side
+- ✅ *Add a palette*: up to four, one below the other, each with its own base, harmony and spread
   — two monochromatic ones, a warm one and a cool one; the wheel works on the one chosen, the
   others' markers faint on it; a palette taken away again; all of them kept between runs
-- ⬜ *Values*: every swatch as the grey of its lightness, to see a palette's value structure
+- ✅ *Values*: every swatch as the grey of its lightness, to see a palette's value structure
 
-### ⬜ F13.5 The contrast checker
-- ⬜ Text and background, typed as hex or taken from any swatch; the WCAG 2 contrast ratio and
+### ✅ F13.5 The contrast checker
+- ✅ Text and background, typed as hex or taken from any swatch; the WCAG 2 contrast ratio and
   its verdicts — AA and AAA for normal and for large text, 3:1 for shapes and controls — over
   a sample of the text on the background; swapped with one click
-- ⬜ The value contrast a drawing needs: both colours' lightness (CIE L*), how far apart they
+- ✅ The value contrast a drawing needs: both colours' lightness (CIE L*), how far apart they
   are, and the pair in grey
-- ⬜ Every pair of the chosen palette at a glance, as a grid of ratios; a click puts the pair
+- ✅ Every pair of the chosen palette at a glance, as a grid of ratios; a click puts the pair
   into the checker
+- ✅ The arithmetic checked against numbers worked out apart from it: 21 for black on white, 4.48
+  for #777777 on white (just short of AA) and 4.54 for #767676 (just past it), L* 50.03 for
+  #777777. Twenty-four guards broken on purpose and seen red, after a control that changes
+  nothing stayed green
 
 ### ⬜ F13.6 Later
 - ⬜ A picture's colours as a palette, handed over from the Lens, a board or a session

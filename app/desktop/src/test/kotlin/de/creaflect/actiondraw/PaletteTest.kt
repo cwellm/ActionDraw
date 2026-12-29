@@ -107,6 +107,21 @@ class PaletteTest {
         app.back(Screen.Lens)
         assertEquals("Look at pose", paletteWells(null, false, lensPicture = "pose").single { it.room == Room.LENS }.action)
 
+        // The Colour room: a seventh well; Back and Esc lead home, and the well counts its palettes.
+        assertEquals("Open the wheel", paletteWells(null, false).single { it.room == Room.COLOUR }.action)
+        shell.open(Room.COLOUR)
+        assertEquals(Screen.Colour, app.screen)
+        assertEquals(Screen.Palette, app.originOf(Screen.Colour), "Back from the Colour room leads home")
+        assertTrue(de.creaflect.actiondraw.colour.ui.handleColourKey(androidx.compose.ui.input.key.Key.Escape, shell.rooms.colour))
+        assertEquals(Screen.Palette, app.screen, "Esc in the Colour room goes home")
+        shell.rooms.colour.addPalette()
+        assertEquals(
+            "Go on with 2 palettes",
+            paletteWells(null, false, colourPalettes = shell.rooms.colour.palettes.size).single { it.room == Room.COLOUR }.action,
+        )
+        assertEquals(7, PALETTE_ORDER.size, "seven wells round the palette")
+        assertEquals(Room.entries.toSet(), PALETTE_ORDER.toSet(), "one for each room")
+
         // No board opened yet: the list.
         shell.open(Room.BOARDS)
         assertEquals(Screen.BoardList, app.screen)
@@ -198,7 +213,8 @@ class PaletteTest {
         val wells = paletteWells(lastBoard = null, sketchOpen = false)
         assertEquals(PALETTE_ORDER, wells.map { it.room }, "the wells are listed in their order round the rim")
         assertEquals(Room.LENS, stepRoom(wells, Room.PRACTICE, 1), "Lens is a room now")
-        assertEquals(Room.SKETCH, stepRoom(wells, Room.LENS, 1))
+        assertEquals(Room.COLOUR, stepRoom(wells, Room.LENS, 1), "Colour is a room now, between looking and drawing")
+        assertEquals(Room.SKETCH, stepRoom(wells, Room.COLOUR, 1))
         assertEquals(Room.COLLAGE, stepRoom(wells, Room.SKETCH, 1), "Collage is a room now")
         assertEquals(Room.CONCEPTS, stepRoom(wells, Room.COLLAGE, 1))
         assertEquals(Room.PRACTICE, stepRoom(wells, Room.BOARDS, 1), "round the rim")
