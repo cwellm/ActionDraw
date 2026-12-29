@@ -79,10 +79,100 @@ wheels the sources name are offered.
   #777777. Twenty-four guards broken on purpose and seen red, after a control that changes
   nothing stayed green
 
-### ⬜ F13.6 Later
-- ⬜ A picture's colours as a palette, handed over from the Lens, a board or a session
-- ⬜ A palette onto a board as a card; out as GPL, ASE or CSS
-- ⬜ How a palette reads to colour-blind eyes
+### ⬜ F13.6 After the first look (the person's points, 2026-12-29)
+- ⬜ **A palette made larger by dragging**: its bottom edge drawn down makes its swatches taller —
+  kept per palette; the column between the palettes and the checker movable too, for width
+- ⬜ **Custom, locked**: a lock on a custom palette, and with it on, the colour dragged takes the
+  others along as the harmonies do — turned by the same angle, their saturation scaled by the same
+  factor; lock off, one colour moves alone as now
+- ⬜ **The checker's text colour on its own**: besides the palette's colours, a row of greys from
+  black to white in even steps of lightness, and a picker of its own (saturation and value square,
+  hue strip, hex, the colours used last — the one Sketch has, moved into the UI kit so both rooms
+  can have it)
+- ⬜ **More palettes**, in number and in kind: F13.7
+
+### ⬜ F13.7 More palettes
+*In number:*
+- ⬜ More than four at once: a palette folded to a single strip of colours, unfolded with a click,
+  so eight or more fit one below the other; duplicate a palette
+- ⬜ A library: palettes kept under a name, across runs, to take out again into the room — as
+  Coolors' collections and Adobe's libraries keep them
+- ⬜ A palette from a list of hex codes pasted in, from any text (Coolors' *Parse palette*) — the
+  quickest way in from another tool
+
+*In kind (the research):*
+- ⬜ Further rules from the harmony charts: **hexadic** (six, 60° apart) and **near analogous**
+  (60° and 300°) (Wikipedia, *Color scheme*)
+- ⬜ **Even lightness**: every harmony optionally built in OKLCH, so its colours are equally light
+  to the eye. HSB's hues are not — at the same S and V, yellow and cyan look far lighter than blue;
+  Ottosson measures HSB's lightness error at 11.6 (RMS) against 0.2 for OKLab. Hue kept, chroma
+  lowered where a colour falls outside sRGB (Ottosson, *A perceptual color space*; Evil Martians,
+  *OKLCH in CSS*)
+- ⬜ **Tonal ramps**: one hue in many even steps of lightness, chroma held or tapered — for
+  value studies as much as for design (OKLCH)
+- ⬜ **A gradient palette**: n colours between two, mixed in OKLab, which keeps its hue where an
+  RGB gradient goes grey in the middle (Coolors' gradient palette; Evil Martians)
+- ⬜ **Contrast-led ramps**: steps chosen to reach given contrast ratios against a background —
+  3, 4.5, 7 — checked after rounding to whole RGB values (Adobe Leonardo)
+- ⬜ **A picture's colours** as a palette — its dominant and accent colours, the markers movable
+  on the picture to refine them (Adobe Color, Coolors) — handed over from the Lens, a board or a
+  session along the hand-off seam
+- ⬜ **Limited palettes**: a few pigments chosen — the Zorn palette's ochre, red, black and
+  white the classic — and the room's palette made of what they mix to (the Zorn page could not be
+  read this round; the idea is well known, its details to be checked)
+
+### ⬜ F13.8 Working a palette (the research)
+- ⬜ **Lock and generate**: a lock on any colour; *Generate* (and the space bar) makes a new
+  palette of the harmony around the locked colours, the others free (Coolors, Huemint)
+- ⬜ **The whole palette at once**: sliders for hue (turn everything), saturation, brightness and
+  warm–cool, over the palette as it is (Paletton's brightness and saturation; Coolors' variations)
+- ⬜ **Variations of a colour**: its shades, tints, tones and neighbouring hues in a strip, a
+  click taking one into the palette (Coolors' variation tabs: shade, saturation, hue, temperature)
+- ⬜ Undo and redo in the room (Realtime Colors)
+- ⬜ **Proportions**: the palette shown as areas in proportion — 60/30/10, or by Itten's contrast
+  of extension, where light hues take less room than dark ones (Itten's numbers from Goethe's light
+  values: to be taken from his book; the page read names the contrast without them)
+
+### ⬜ F13.9 Seeing it as others do (the research)
+- ⬜ **Colour-blind views** of the palettes and the checker: protanopia and deuteranopia after
+  Viénot 1999, tritanopia after Brettel 1997 (the only valid choice for it), the anomalous kinds
+  after Machado 2009; computed in linear RGB — skipping the sRGB decode makes everything too dark;
+  achromatopsia is *Values* (DaltonLens's reviews; Paletton and Adobe Color offer the same)
+- ⬜ **APCA beside WCAG 2**: the contrast proposed for WCAG 3, signed by polarity (dark on light
+  or light on dark), on a scale of Lc — 90 preferred for body text, 75 its minimum, 60 for other
+  content text, 45 for headlines, 30 for placeholder text, 15 the least for anything that must be
+  seen. Still a draft (algorithm 0.0.98G-4g), and its reference code carries licence limits: to be
+  written from the published constants, and shown as a second opinion, not a verdict
+  (*APCA in a Nutshell*; Myndex/apca-w3)
+- ⬜ **The pair grid filtered**: only the pairs that pass a chosen level (Coolors' *Valid / All*)
+- ⬜ **Simultaneous contrast**: one colour shown on two grounds side by side, to see it change
+  (Itten after Chevreul; Albers' *Interaction of Color* — its page could not be read this round)
+- ⬜ **The palette on a picture**: a sample drawing or poster coloured by the palette's roles,
+  ground, mass and accent, as Paletton and Realtime Colors preview theirs on a design
+
+### ⬜ F13.10 For painters (the research)
+- ⬜ **A gamut mask on the wheel** (James Gurney's colour wheel masking): a triangle or a long
+  diamond laid on the wheel, turned and sized, its corners short of the rim where no colour is at
+  full strength; what is outside dimmed; the palette is what the mask shows, a minor colour near
+  the centre allowed in
+- ⬜ A mask suggested from a picture: where its colours lie on the wheel
+- ⬜ **Mixing as paint mixes**: a strip between two colours mixed as pigments (Kubelka–Munk),
+  beside the RGB mix — blue and yellow make green, not grey. Mixbox does this but is licensed for
+  non-commercial use only: to be written from Kubelka–Munk itself
+
+### ⬜ F13.11 Out and in
+- ⬜ A palette onto a board as a card
+- ⬜ Out as GPL (GIMP, Krita), ASE (Adobe), ACO (Photoshop), CSS, or a PNG swatch sheet with the hex
+  values written under the colours (formats as Coolors and Paletton offer them)
+
+### Sources read for F13.6–F13.11 (2026-12-29)
+coolors.co (generator, contrast checker) · color.adobe.com (image, accessibility) · huemint.com
+(about) · realtimecolors.com · paletton.com · Wikipedia *Color scheme* and *Johannes Itten* ·
+bottosson.github.io *Oklab* · Evil Martians *OKLCH in CSS* · github.com/adobe/leonardo and
+leonardocolor.io · *APCA in a Nutshell* and github.com/Myndex/apca-w3 · daltonlens.org (two
+articles on simulating colour-blindness) · W3C *Understanding SC 1.4.3* · Gurney Journey *Color
+wheel masking, part 1* · scrtwpns.com/mixbox. Not read (failed): the Zorn palette and *Interaction
+of Color* on Wikipedia, Gurney's part 2, Material's HCT article, Lyft's ColorBox.
 
 ---
 
