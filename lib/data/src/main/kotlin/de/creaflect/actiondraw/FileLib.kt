@@ -7,6 +7,8 @@ import de.creaflect.actiondraw.board.LinkPreview
 import de.creaflect.actiondraw.board.LinkPreviews
 import de.creaflect.actiondraw.collage.Collages
 import de.creaflect.actiondraw.collage.FileCollages
+import de.creaflect.actiondraw.colour.FilePaletteFiles
+import de.creaflect.actiondraw.colour.PaletteFiles
 import de.creaflect.actiondraw.concept.ConceptRegistry
 import de.creaflect.actiondraw.concept.Concepts
 import de.creaflect.actiondraw.concept.FileConcepts
@@ -60,6 +62,7 @@ class FileLib private constructor(dirs: AppDirs, run: LibRun, fetcher: Fetcher) 
     override val attempts: Attempts = FileAttempts
     override val sketches: Sketches = FileSketches(settings)
     override val collages: Collages = FileCollages(settings)
+    override val palettes: PaletteFiles = FilePaletteFiles
     override val previews: LinkPreviews = LinkPreviews { dir, url, title -> LinkPreview.fetch(dir, url, title, fetcher) }
     override val diagnostics: Diagnostics = FileDiagnostics(dirs)
 }

@@ -596,17 +596,30 @@ harmony. Or type or paste the base as hex (`#3A6EA6`, or `#36A` and Enter).
 Under the wheel, **every harmony of the base colour** at once, a row each — analogous,
 monochromatic, triad, complementary, split complementary, double split complementary, square,
 tetradic, compound, shades — and **custom**, where every colour is dragged on its own; a click
-takes one for the palette. Those with an angle in them have a **spread**.
+takes one for the palette. Those with an angle in them have a **spread**. Two more are built in
+OKLab, where equal steps look equal: a **tonal ramp** (one hue in even steps of lightness, the base
+among them) and a **gradient** to an end colour of its own. **Even lightness** makes a harmony's
+hues equally light to the eye — in HSB yellow looks far lighter than blue at the same settings.
+A custom palette's colours can be **locked together**: one dragged takes the others along.
 
-In the middle the **palettes**, one below the other, up to four: each colour with its hex, its
+In the middle the **palettes**, one below the other, up to eight: each colour with its hex, its
 RGB and its value (L*). **A click on a colour copies its hex**; *Copy all* copies the palette's,
 one per line; a right click copies it as CSS or puts it into the checker. *+ Add a palette* adds
 one from the colour across the wheel, with the same harmony — two monochromatic ones side by
 side, a warm one and a cool one; a click on a palette gives it the wheel, where the others' markers
-show faintly. **Values** shows every swatch as the grey of its lightness.
+show faintly. A palette's bottom edge **drawn down makes its swatches taller**; ▾ folds it to a
+strip; its ⋯ menu copies it, saves it as a GIMP/Krita palette (GPL), Adobe swatches (ASE),
+Photoshop swatches (ACO), CSS or a PNG swatch sheet, or **pins it onto a board** as a card; *Save
+all ▾* saves every palette in one file. *From hex codes…* makes a palette of the hex codes in
+any text pasted in. Under the chosen palette four sliders change it **whole**: turn, saturation,
+brightness, cool–warm. **Generate** (or `Space`) makes a new palette of the chosen harmony; in a
+custom palette the colours with their corner ring filled are kept. **View ▾** shows everything
+as it is, as values (greys of its lightness), or as a viewer with protanopia, deuteranopia or
+tritanopia sees it — the hex values stay the colours' own.
 
-On the right the **contrast checker**: text and background, as hex or picked from the palette,
-black or white; a sample of the text on the background; WCAG 2's contrast ratio, cut and never
+On the right, past a divider that moves, the **contrast checker**: text and background, as hex,
+picked from the palette or — the text — from a row of greys in even steps of lightness, or
+from a picker of its own behind each colour's square; a sample of the text on the background; WCAG 2's contrast ratio, cut and never
 rounded, and what it passes — AA and AAA for normal and large text, 3:1 for shapes and controls;
 both colours' lightness and how far apart they are, with the pair in grey — what holds apart in
 a drawing; and every pair of the chosen palette as a grid of ratios, a click putting one into the
@@ -715,6 +728,7 @@ on the lens chosen.
 | Key | Action |
 |---|---|
 | click a colour | copy its hex (right click: as CSS, or into the checker) |
+| `Space` | a new palette of the chosen harmony (kept colours stay) |
 | `Enter` in a hex field | take the short form too (`#36A`) |
 | `Esc` | back where you came from |
 

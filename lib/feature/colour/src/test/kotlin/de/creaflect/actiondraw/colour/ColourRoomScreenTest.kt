@@ -1,6 +1,7 @@
 package de.creaflect.actiondraw.colour
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -14,27 +15,34 @@ import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.runDesktopComposeUiTest
 import androidx.compose.ui.text.TextLayoutResult
 import de.creaflect.actiondraw.FileLib
+import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.colour.ui.ColourRoomScreen
 import de.creaflect.actiondraw.colour.ui.markerAt
 import de.creaflect.actiondraw.platform.SystemClipboard
-import de.creaflect.actiondraw.ui.ProvideAtelier
+import de.creaflect.actiondraw.ui.AtelierTheme
+import de.creaflect.actiondraw.ui.RoomTheme
 import org.junit.After
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
  * The Colour room on screen at the size the app opens at: everything shown at once, nothing cut
- * off, and what a click, a drag or a typed hex does — on the wheel, the harmonies, the palettes
- * and the checker.
+ * off, and what a click, a drag, a key or a typed hex does — on the wheel, the harmonies, the
+ * palettes, their edges and menus, and the checker.
  */
 @OptIn(ExperimentalTestApi::class)
 class ColourRoomScreenTest {
@@ -51,13 +59,14 @@ class ColourRoomScreenTest {
         home.deleteRecursively()
     }
 
-    private fun state() = ColourRoomState(FileLib(home).preferences, {}, clipboard)
+    private fun state() = ColourRoomState(FileLib(home), {}, clipboard, random = Random(5))
 
     /** The room in a window [width] × [height] dp — the main window's content as it opens, by default. */
     private fun room(width: Int = 1120, height: Int = 760, block: ComposeUiTest.() -> Unit) = runDesktopComposeUiTest(width = width, height = height) { block() }
 
     private fun ComposeUiTest.show(state: ColourRoomState) {
-        setContent { ProvideAtelier { ColourRoomScreen(state, onHome = {}) } }
+        // In the app's own theme, its fonts and Material's type: what fits here fits in the app.
+        setContent { AtelierTheme { RoomTheme(Room.COLOUR) { ColourRoomScreen(state, onHome = {}) } } }
         waitForIdle()
     }
 
@@ -71,6 +80,20 @@ class ColourRoomScreenTest {
         )
     }
 
+    /** A drag on [tag] by [dx], [dy] pixels in mouse-sized steps, as a hand moves. */
+    private fun ComposeUiTest.drag(tag: String, dx: Float, dy: Float) {
+        // Inside a palette's clickable card a handle's semantics are merged into the card's.
+        onNodeWithTag(tag, useUnmergedTree = true).performMouseInput {
+            val from = center
+            moveTo(from)
+            press()
+            val steps = 40
+            for (i in 1..steps) moveTo(from + Offset(dx * i / steps, dy * i / steps))
+            release()
+        }
+        waitForIdle()
+    }
+
     @Test
     fun everythingIsOnOneScreenAtTheSizeTheAppOpensAt() = room {
         val s = state()
@@ -79,10 +102,13 @@ class ColourRoomScreenTest {
         show(s)
         assertWhole("colour-wheel")
         assertWhole("colour-brightness")
+        assertWhole("colour-even")
         Rule.entries.forEach { assertWhole("colour-rule-${it.name}") }
         s.palettes.forEachIndexed { i, p -> p.swatches(s.wheel).indices.forEach { j -> assertWhole("colour-swatch-$i-$j") } }
+        assertWhole("colour-adjust")
         assertWhole("colour-ratio")
         ContrastLevel.entries.forEach { assertWhole("colour-level-${it.name}") }
+        assertWhole("colour-text-grey-10")
         assertWhole("colour-value")
         assertWhole("colour-pair-4-4")
         // Every colour's hex is there to read (the base's also in its field, hence "at least once").
@@ -96,6 +122,8 @@ class ColourRoomScreenTest {
         val s = state()
         s.addPalette()
         s.setRule(Rule.CUSTOM)
+        s.addPalette()
+        s.setRule(Rule.GRADIENT)
         show(s)
         val texts = onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true).fetchSemanticsNodes()
         assertTrue(texts.size > 40, "the room's texts: ${texts.size}")
@@ -140,7 +168,7 @@ class ColourRoomScreenTest {
         onNodeWithTag("colour-palette-1").assertIsDisplayed()
         onNodeWithTag("colour-swatch-1-2").assertIsDisplayed()
         // On its header, beside its name: the middle of a palette is its swatches, which copy.
-        onNodeWithTag("colour-palette-0").performMouseInput { click(Offset(30f, 14f)) }
+        onNodeWithTag("colour-palette-0").performMouseInput { click(Offset(width / 2f, 16f)) }
         waitForIdle()
         assertEquals(0, s.active, "a click on a palette gives it the wheel")
     }
@@ -171,23 +199,73 @@ class ColourRoomScreenTest {
             release()
         }
         waitForIdle()
-        assertEquals(Wheel.PAINTER.hueAt(180f - first.turn), s.palette.base.h, 1.5f)
+        assertEquals(Wheel.PAINTER.hueAt(180f + 2 * Rule.ANALOGOUS.defaultSpread), s.palette.base.h, 1.5f)
         assertEquals(0.5f, s.palette.base.s, 0.02f)
     }
 
     @Test
-    fun theCheckerTakesATypedHexAPickAndAPairFromTheGrid() = room {
+    fun aPalettesBottomEdgeDrawnDownMakesItsSwatchesTaller() = room {
+        val s = state()
+        show(s)
+        val before = onNodeWithTag("colour-swatch-0-0").fetchSemanticsNode().size.height
+        drag("colour-grow-0", 0f, 60f)
+        assertEquals(SWATCH_HEIGHT + 60f / density.density, s.palette.height, 2f)
+        val after = onNodeWithTag("colour-swatch-0-0").fetchSemanticsNode().size.height
+        assertEquals(before + 60f, after.toFloat(), 4f, "the tile grew with it")
+    }
+
+    @Test
+    fun aPaletteFoldsToAStripAndItsMenuCopiesIt() = room {
+        val s = state()
+        show(s)
+        onNodeWithTag("colour-fold-0").performClick()
+        waitForIdle()
+        onNodeWithTag("colour-strip-0", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithTag("colour-swatch-0-0").assertDoesNotExist()
+        onNodeWithTag("colour-menu-0").performClick()
+        waitForIdle()
+        onNodeWithTag("colour-menu-duplicate-0").performClick()
+        waitForIdle()
+        assertEquals(2, s.palettes.size)
+        onNodeWithTag("colour-swatch-1-0").assertIsDisplayed()
+    }
+
+    @Test
+    fun theDividerWidensTheChecker() = room {
+        val s = state()
+        show(s)
+        val before = onNodeWithTag("colour-sample").fetchSemanticsNode().size.width
+        drag("colour-divider", -50f, 0f)
+        assertEquals(ColourRoomState.CHECKER_WIDTH + 50f / density.density, s.checkerWidth, 2f)
+        assertEquals(before + 50f, onNodeWithTag("colour-sample").fetchSemanticsNode().size.width.toFloat(), 4f)
+    }
+
+    @Test
+    fun theCheckerTakesATypedHexAGreyItsOwnPickerAndAPairFromTheGrid() = room {
         val s = state()
         show(s)
         onNodeWithTag("colour-text-hex").performTextReplacement("#767676")
-        // The picks are the palette's colours, then black, then white.
-        onNodeWithTag("colour-background-pick-${s.swatches.size + 1}").performClick()
+        // The background's picks are the palette's colours; the text's greys run black to white.
+        onNodeWithTag("colour-text-grey-10").performClick()
+        onNodeWithTag("colour-text-grey-4").performClick()
         waitForIdle()
-        assertEquals("#767676", s.text.hex)
-        assertEquals("#FFFFFF", s.background.hex)
+        assertEquals(greys()[4].hex, s.text.hex)
+        onNodeWithTag("colour-text-hex").performTextReplacement("#767676")
+        s.useAsBackground(Rgb(1f, 1f, 1f))
+        waitForIdle()
         onNodeWithText("4.54 : 1").assertIsDisplayed()
         onNodeWithTag("colour-level-AA_NORMAL").onChildren().filterToOne(hasText("✓ pass")).assertExists()
         onNodeWithTag("colour-level-AAA_NORMAL").onChildren().filterToOne(hasText("✗ fail")).assertExists()
+
+        // The text's own picker: its square's top left corner is white.
+        onNodeWithTag("colour-text-chip").performClick()
+        waitForIdle()
+        onNodeWithTag("colour-square").performMouseInput { click(Offset(2f, 2f)) }
+        waitForIdle()
+        assertTrue(s.text.lightness() > 97, "white from the picker: ${s.text.hex}")
+        onNodeWithTag("colour-text-picker").performKeyInput { pressKey(Key.Escape) }
+        waitForIdle()
+        onNodeWithTag("colour-text-picker").assertDoesNotExist()
 
         onNodeWithTag("colour-pair-0-4").performClick()
         waitForIdle()
@@ -196,5 +274,69 @@ class ColourRoomScreenTest {
         onNodeWithTag("colour-swap").performClick()
         waitForIdle()
         assertEquals(s.swatches[4].colour.hex, s.text.hex)
+    }
+
+    @Test
+    fun theViewMenuShowsThePalettesAsAColourBlindViewerSeesThem() = room {
+        val s = state()
+        show(s)
+        onNodeWithTag("colour-view").performClick()
+        waitForIdle()
+        onNodeWithTag("colour-view-PROTANOPIA").performClick()
+        waitForIdle()
+        assertEquals(View.PROTANOPIA, s.view)
+        onNodeWithText("View: Protanopia ▾").assertIsDisplayed()
+        // The hex is the colour's own, whatever it looks like.
+        onNodeWithText(s.swatches[0].colour.hex, useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun generateAndSpaceMakeANewPaletteAndKeptColoursStay() = room {
+        val s = state()
+        show(s)
+        val before = s.palette.base
+        onNodeWithTag("colour-generate").performClick()
+        waitForIdle()
+        assertNotEquals(before, s.palette.base, "Generate")
+
+        // Space, though a button has the focus from its click: the room takes it first.
+        val copies = copied.size
+        onNodeWithTag("colour-copy-palette-0").performClick()
+        waitForIdle()
+        val clicked = s.palette.base
+        onNodeWithTag("colour-copy-palette-0").performKeyInput { pressKey(Key.Spacebar) }
+        waitForIdle()
+        assertNotEquals(clicked, s.palette.base, "Space made a new palette")
+        assertEquals(copies + 1, copied.size, "and did not click the focused button again")
+
+        s.setRule(Rule.CUSTOM)
+        waitForIdle()
+        onNodeWithTag("colour-swatch-0-1-keep").performClick()
+        waitForIdle()
+        assertEquals(setOf(1), s.palette.keep, "the ring keeps it")
+        val kept = s.palette.custom[1]
+        onNodeWithTag("colour-generate").performClick()
+        waitForIdle()
+        assertEquals(kept, s.palette.custom[1])
+    }
+
+    @Test
+    fun hexCodesPastedMakeAPaletteAndSpaceIsASpaceWhileTyping() = room {
+        val s = state()
+        show(s)
+        onNodeWithTag("colour-from-hex").performClick()
+        waitForIdle()
+        val base = s.palette.base
+        onNodeWithTag("colour-hex-list").performClick()
+        onNodeWithTag("colour-hex-list").performTextInput("#112233")
+        onNodeWithTag("colour-hex-list").performKeyInput { pressKey(Key.Spacebar) }
+        onNodeWithTag("colour-hex-list").performTextInput(" #445566")
+        waitForIdle()
+        assertEquals(base, s.palette.base, "typing a space made no new palette")
+        onNodeWithTag("colour-hex-list-make").performClick()
+        waitForIdle()
+        assertEquals(2, s.palettes.size)
+        assertEquals(listOf("#112233", "#445566"), s.swatches.map { it.colour.hex })
+        onNodeWithTag("colour-hex-list").assertDoesNotExist()
     }
 }

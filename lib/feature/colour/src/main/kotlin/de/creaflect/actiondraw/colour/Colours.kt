@@ -186,20 +186,25 @@ fun Rgb.lightness(): Double {
 }
 
 /** The grey of the same lightness: the colour as its value alone. */
-fun Rgb.grey(): Rgb {
-    val l = lightness()
+fun Rgb.grey(): Rgb = greyOf(lightness())
+
+/** The grey of CIE lightness [l], 0 black to 100 white. */
+fun greyOf(l: Double): Rgb {
     val y = if (l > 8.0) ((l + 16.0) / 116.0).pow(3) else l * 27.0 / 24389.0
     val c = encoded(y)
     return Rgb(c, c, c)
 }
 
+/** Greys from black to white in [steps] even steps of lightness — the checker's own text colours. */
+fun greys(steps: Int = 11): List<Rgb> = (0 until steps).map { greyOf(100.0 * it / (steps - 1)) }
+
 /** What WCAG 2 asks of the contrast between text — or a shape — and what it stands on. */
-enum class ContrastLevel(val label: String, val needs: Double) {
-    AA_NORMAL("AA · normal text", 4.5),
-    AA_LARGE("AA · large text", 3.0),
-    AAA_NORMAL("AAA · normal text", 7.0),
-    AAA_LARGE("AAA · large text", 4.5),
-    GRAPHICS("Shapes and controls", 3.0),
+enum class ContrastLevel(val label: String, val short: String, val needs: Double) {
+    AA_NORMAL("AA · normal text", "AA normal", 4.5),
+    AA_LARGE("AA · large text", "AA large", 3.0),
+    AAA_NORMAL("AAA · normal text", "AAA normal", 7.0),
+    AAA_LARGE("AAA · large text", "AAA large", 4.5),
+    GRAPHICS("Shapes and controls", "Shapes, controls", 3.0),
     ;
 
     fun passes(ratio: Double): Boolean = ratio >= needs

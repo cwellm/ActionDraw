@@ -79,38 +79,38 @@ wheels the sources name are offered.
   #777777. Twenty-four guards broken on purpose and seen red, after a control that changes
   nothing stayed green
 
-### ⬜ F13.6 After the first look (the person's points, 2026-12-29)
-- ⬜ **A palette made larger by dragging**: its bottom edge drawn down makes its swatches taller —
+### ✅ F13.6 After the first look (the person's points, 2026-12-29)
+- ✅ **A palette made larger by dragging**: its bottom edge drawn down makes its swatches taller —
   kept per palette; the column between the palettes and the checker movable too, for width
-- ⬜ **Custom, locked**: a lock on a custom palette, and with it on, the colour dragged takes the
+- ✅ **Custom, locked**: a lock on a custom palette, and with it on, the colour dragged takes the
   others along as the harmonies do — turned by the same angle, their saturation scaled by the same
   factor; lock off, one colour moves alone as now
-- ⬜ **The checker's text colour on its own**: besides the palette's colours, a row of greys from
+- ✅ **The checker's text colour on its own**: besides the palette's colours, a row of greys from
   black to white in even steps of lightness, and a picker of its own (saturation and value square,
   hue strip, hex, the colours used last — the one Sketch has, moved into the UI kit so both rooms
   can have it)
-- ⬜ **More palettes**, in number and in kind: F13.7
+- ✅ **More palettes**, in number and in kind: F13.7 (eight now, and five new kinds)
 
-### ⬜ F13.7 More palettes
+### 🔄 F13.7 More palettes
 *In number:*
-- ⬜ More than four at once: a palette folded to a single strip of colours, unfolded with a click,
+- ✅ More than four at once — eight: a palette folded to a single strip of colours, unfolded with a click,
   so eight or more fit one below the other; duplicate a palette
 - ⬜ A library: palettes kept under a name, across runs, to take out again into the room — as
   Coolors' collections and Adobe's libraries keep them
-- ⬜ A palette from a list of hex codes pasted in, from any text (Coolors' *Parse palette*) — the
+- ✅ A palette from a list of hex codes pasted in, from any text (Coolors' *Parse palette*) — the
   quickest way in from another tool
 
 *In kind (the research):*
-- ⬜ Further rules from the harmony charts: **hexadic** (six, 60° apart) and **near analogous**
+- ✅ Further rules from the harmony charts: **hexadic** (six, 60° apart) and **near analogous**
   (60° and 300°) (Wikipedia, *Color scheme*)
-- ⬜ **Even lightness**: every harmony optionally built in OKLCH, so its colours are equally light
+- ✅ **Even lightness**: every harmony optionally built in OKLCH, so its colours are equally light
   to the eye. HSB's hues are not — at the same S and V, yellow and cyan look far lighter than blue;
   Ottosson measures HSB's lightness error at 11.6 (RMS) against 0.2 for OKLab. Hue kept, chroma
   lowered where a colour falls outside sRGB (Ottosson, *A perceptual color space*; Evil Martians,
   *OKLCH in CSS*)
-- ⬜ **Tonal ramps**: one hue in many even steps of lightness, chroma held or tapered — for
+- ✅ **Tonal ramps**: one hue in many even steps of lightness, chroma held or tapered — for
   value studies as much as for design (OKLCH)
-- ⬜ **A gradient palette**: n colours between two, mixed in OKLab, which keeps its hue where an
+- ✅ **A gradient palette**: n colours between two, mixed in OKLab, which keeps its hue where an
   RGB gradient goes grey in the middle (Coolors' gradient palette; Evil Martians)
 - ⬜ **Contrast-led ramps**: steps chosen to reach given contrast ratios against a background —
   3, 4.5, 7 — checked after rounding to whole RGB values (Adobe Leonardo)
@@ -121,10 +121,10 @@ wheels the sources name are offered.
   white the classic — and the room's palette made of what they mix to (the Zorn page could not be
   read this round; the idea is well known, its details to be checked)
 
-### ⬜ F13.8 Working a palette (the research)
-- ⬜ **Lock and generate**: a lock on any colour; *Generate* (and the space bar) makes a new
+### 🔄 F13.8 Working a palette (the research)
+- ✅ **Lock and generate**: a ring to keep any colour of a custom palette; *Generate* (and the space bar) makes a new
   palette of the harmony around the locked colours, the others free (Coolors, Huemint)
-- ⬜ **The whole palette at once**: sliders for hue (turn everything), saturation, brightness and
+- ✅ **The whole palette at once**: sliders for hue (turn everything), saturation, brightness and
   warm–cool, over the palette as it is (Paletton's brightness and saturation; Coolors' variations)
 - ⬜ **Variations of a colour**: its shades, tints, tones and neighbouring hues in a strip, a
   click taking one into the palette (Coolors' variation tabs: shade, saturation, hue, temperature)
@@ -133,8 +133,8 @@ wheels the sources name are offered.
   of extension, where light hues take less room than dark ones (Itten's numbers from Goethe's light
   values: to be taken from his book; the page read names the contrast without them)
 
-### ⬜ F13.9 Seeing it as others do (the research)
-- ⬜ **Colour-blind views** of the palettes and the checker: protanopia and deuteranopia after
+### 🔄 F13.9 Seeing it as others do (the research)
+- ✅ **Colour-blind views** of the palettes and the checker: protanopia and deuteranopia after
   Viénot 1999, tritanopia after Brettel 1997 (the only valid choice for it), the anomalous kinds
   after Machado 2009; computed in linear RGB — skipping the sRGB decode makes everything too dark;
   achromatopsia is *Values* (DaltonLens's reviews; Paletton and Adobe Color offer the same)
@@ -160,10 +160,25 @@ wheels the sources name are offered.
   beside the RGB mix — blue and yellow make green, not grey. Mixbox does this but is licensed for
   non-commercial use only: to be written from Kubelka–Munk itself
 
-### ⬜ F13.11 Out and in
-- ⬜ A palette onto a board as a card
-- ⬜ Out as GPL (GIMP, Krita), ASE (Adobe), ACO (Photoshop), CSS, or a PNG swatch sheet with the hex
+### ✅ F13.11 Out and in
+- ✅ A palette onto a board as a card
+- ✅ Out as GPL (GIMP, Krita), ASE (Adobe), ACO (Photoshop), CSS, or a PNG swatch sheet with the hex
   values written under the colours (formats as Coolors and Paletton offer them)
+
+### How the second round was built (2026-12-29)
+- Items 1–10 of the list agreed then: the four points of F13.6, more palettes in number,
+  hexadic and near analogous, lock and generate, the whole-palette sliders, even lightness with
+  tonal ramps and gradients (one piece of OKLab, Ottosson's matrices), the colour-blind views
+  (libDaltonLens's matrices, public domain), and the files out and the board card. A keep ring
+  is on custom palettes only: a harmony is all one base, so *Generate* gives it a new base and
+  keeps the harmony. The anomalous kinds of colour-blindness (Machado 2009) are left for later
+- Space is taken where the room's content has the focus, before a button that kept the focus
+  from its click can take it as a click; never while a field of the room is typed in
+- The palette files go out through the lib (`PaletteFiles`, a new domain contract, written
+  whole or not at all); the picker Sketch had moved into the UI kit for both rooms
+- The room's screen tests now draw in the app's own theme: the module's tests had drawn in the
+  design system alone, and missed a label the app's fonts cut short. Twenty-nine guards
+  broken on purpose and seen red, after a control that changes nothing stayed green
 
 ### Sources read for F13.6–F13.11 (2026-12-29)
 coolors.co (generator, contrast checker) · color.adobe.com (image, accessibility) · huemint.com

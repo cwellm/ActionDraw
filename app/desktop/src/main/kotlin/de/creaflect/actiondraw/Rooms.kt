@@ -128,8 +128,14 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
         handoff = handoff,
     )
 
-    /** The Colour room chooses colours: it keeps itself among the preferences, and copies to the clipboard. */
-    val colour: ColourRoomState = ColourRoomState(lib.preferences, ColourHost { app.back(Screen.Colour) }, clipboard = host.clipboard)
+    /** The Colour room chooses colours: it keeps itself among the preferences, copies to the clipboard, saves palettes and pins them to the boards. */
+    val colour: ColourRoomState = ColourRoomState(
+        lib,
+        ColourHost { app.back(Screen.Colour) },
+        clipboard = host.clipboard,
+        dialogs = host.dialogs,
+        boards = boards,
+    )
 
     /** The rooms that take what others hand them: drawing first, then composing, then looking, then comparing. */
     private fun receivers(): List<Receiver> = listOf(sketch, collage, lens, practice)

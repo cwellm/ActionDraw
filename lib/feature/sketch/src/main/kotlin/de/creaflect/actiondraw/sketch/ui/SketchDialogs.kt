@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import de.creaflect.actiondraw.platform.FileDialogs
 import de.creaflect.actiondraw.sketch.SketchEditor
 import de.creaflect.actiondraw.sketch.SketchState
+import de.creaflect.actiondraw.ui.ColorPicker
 import de.creaflect.actiondraw.ui.Lift
 import de.creaflect.actiondraw.ui.SelectChip
 import de.creaflect.actiondraw.ui.confirmOnEnter

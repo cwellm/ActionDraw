@@ -27,6 +27,7 @@ import de.creaflect.actiondraw.board.NoteKind
 import de.creaflect.actiondraw.collage.Spot
 import de.creaflect.actiondraw.collage.Tool
 import de.creaflect.actiondraw.colour.Rule
+import de.creaflect.actiondraw.colour.View
 import de.creaflect.actiondraw.colour.Wheel
 import de.creaflect.actiondraw.lens.LensLayout
 import de.creaflect.actiondraw.practice.PracticePage
@@ -589,8 +590,19 @@ class RoomScreenshotTest {
         colour.choose(0)
         colour.setRule(Rule.TRIAD)
         colour.useWheel(Wheel.LIGHT)
-        colour.toggleValues()
+        colour.useView(View.VALUES)
         mainClock.advanceTimeBy(500)
         shoot("21-colour-values", Room.COLOUR)
+        // The second round: a tonal ramp grown taller, a gradient, a custom palette locked together, as a deuteranope sees them.
+        colour.useView(View.DEUTERANOPIA)
+        colour.setRule(Rule.TONAL)
+        colour.setHeight(0, 80f)
+        colour.choose(1)
+        colour.setRule(Rule.GRADIENT)
+        colour.addPalette()
+        colour.setRule(Rule.CUSTOM)
+        colour.toggleLinked()
+        mainClock.advanceTimeBy(500)
+        shoot("22-colour-second-round", Room.COLOUR)
     }
 }

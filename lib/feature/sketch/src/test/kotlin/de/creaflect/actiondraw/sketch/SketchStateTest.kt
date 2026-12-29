@@ -42,10 +42,10 @@ import de.creaflect.actiondraw.handoff.Handoff
 import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.sketch.input.PenSample
 import de.creaflect.actiondraw.sketch.input.PenSource
-import de.creaflect.actiondraw.sketch.ui.ColorPicker
 import de.creaflect.actiondraw.sketch.ui.SketchDialogs
 import de.creaflect.actiondraw.sketch.ui.SketchScreen
 import de.creaflect.actiondraw.ui.ChromeAlpha
+import de.creaflect.actiondraw.ui.ColorPicker
 import de.creaflect.actiondraw.ui.Motion
 import de.creaflect.actiondraw.ui.ProvideAtelier
 import de.creaflect.sketch.Lead
