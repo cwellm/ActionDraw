@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -67,6 +69,7 @@ import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.colour.ColourRoomState
+import de.creaflect.actiondraw.colour.MaskShape
 import de.creaflect.actiondraw.colour.Palette
 import de.creaflect.actiondraw.colour.PaletteFormat
 import de.creaflect.actiondraw.colour.Rgb
@@ -83,6 +86,7 @@ import de.creaflect.actiondraw.ui.confirmOnEnter
 import de.creaflect.actiondraw.ui.pigment
 import kotlinx.coroutines.delay
 import java.awt.Cursor
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -173,8 +177,20 @@ private fun ViewMenu(state: ColourRoomState) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             View.entries.forEach { view ->
-                DropdownMenuItem(onClick = { state.useView(view); open = false }, modifier = Modifier.testTag("colour-view-${view.name}")) {
+                DropdownMenuItem(onClick = { state.useView(view); if (!view.graded) open = false }, modifier = Modifier.testTag("colour-view-${view.name}")) {
                     Text((if (view == state.view) "• " else "   ") + view.label, style = MaterialTheme.typography.body2)
+                }
+            }
+            if (state.view.graded) {
+                // Steps, not a slider: a menu measures what is in it, and a slider will not be measured so.
+                Text("Severity", style = MaterialTheme.typography.caption, color = Design.colors.muted, modifier = Modifier.padding(horizontal = 16.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).testTag("colour-severity")) {
+                    listOf(0.2f, 0.4f, 0.6f, 0.8f, 1f).forEach { step ->
+                        Tab("${(step * 100).roundToInt()} %", abs(state.severity - step) < 0.01f, "colour-severity-${(step * 100).roundToInt()}") {
+                            state.useSeverity(step)
+                            state.settle()
+                        }
+                    }
                 }
             }
         }
@@ -233,8 +249,16 @@ private fun WheelColumn(state: ColourRoomState, modifier: Modifier) {
                 Flat("Copy", "colour-copy-key") { state.copy(key.toRgb()) }
             }
         }
-        if (palette.rule.hues) {
-            Toggle("Even lightness (OKLCH)", palette.even, "colour-even") { state.toggleEven() }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (palette.rule.hues) Toggle("Even lightness", palette.even, "colour-even") { state.toggleEven() }
+            Toggle("Gamut mask", state.mask != null, "colour-mask") { state.toggleMask() }
+        }
+        state.mask?.let { mask ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                MaskShape.entries.forEach { shape -> Tab(shape.label, mask.shape == shape, "colour-mask-${shape.name}") { state.useMaskShape(shape) } }
+                Spacer(Modifier.weight(1f))
+                Flat("Palette of it", "colour-mask-palette", enabled = state.canAddPalette) { state.paletteFromMask() }
+            }
         }
         if (palette.rule == Rule.CUSTOM) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -251,7 +275,7 @@ private fun WheelColumn(state: ColourRoomState, modifier: Modifier) {
     }
 }
 
-private val WHEEL_SIZE = 200.dp
+private val WHEEL_SIZE = 186.dp
 
 /** One harmony of the base colour, as it would be: a click takes it for the chosen palette. */
 @Composable
@@ -270,7 +294,7 @@ private fun HarmonyRow(state: ColourRoomState, palette: Palette, rule: Rule) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(18.dp)
+                .height(17.dp)
                 .clip(RoundedCornerShape(4.dp))
                 .background(if (chosen) Design.colors.raised else Color.Transparent)
                 .clickable { state.setRule(rule) }
@@ -297,12 +321,13 @@ private val LABEL_WIDTH = 176.dp
 
 // ---------------- The palettes ----------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PalettesColumn(state: ColourRoomState, modifier: Modifier) {
     var pasting by remember { mutableStateOf(false) }
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         state.palettes.forEachIndexed { i, palette -> PaletteCard(state, i, palette) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(
                 onClick = { state.addPalette() },
                 enabled = state.canAddPalette,
@@ -318,8 +343,19 @@ private fun PalettesColumn(state: ColourRoomState, modifier: Modifier) {
             ) {
                 Text("From hex codes…", style = MaterialTheme.typography.body2)
             }
+            OutlinedButton(
+                onClick = { state.chooseAPicture() },
+                enabled = state.canAddPalette,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                modifier = Modifier.testTag("colour-from-picture"),
+            ) {
+                Text("From a picture…", style = MaterialTheme.typography.body2)
+            }
+            Flat("↶ Undo", "colour-undo", enabled = state.canUndo) { state.undo() }
+            Flat("↷ Redo", "colour-redo", enabled = state.canRedo) { state.redo() }
         }
         if (pasting) HexList(state, onDone = { pasting = false })
+        Workbench(state)
     }
 }
 
@@ -396,6 +432,9 @@ private fun PaletteCard(state: ColourRoomState, index: Int, palette: Palette) {
             PaletteMenu(state, index, palette)
         }
         if (!palette.folded) {
+            if (palette.rule == Rule.CUSTOM && palette.points.size == palette.custom.size) {
+                state.gridOf(palette)?.let { grid -> PictureMarkers(state, index, palette, grid) }
+            }
             Tiles(state, index, palette, swatches, keeps = chosen && palette.rule == Rule.CUSTOM)
             if (chosen) Adjust(state, index)
             GrowHandle(state, index)
@@ -495,6 +534,9 @@ private fun PaletteMenu(state: ColourRoomState, index: Int, palette: Palette) {
             }
             DropdownMenuItem(onClick = { open = false; state.toggleFolded(index) }, modifier = Modifier.testTag("colour-menu-fold-$index")) {
                 Text(if (palette.folded) "Unfold" else "Fold to a strip", style = MaterialTheme.typography.body2)
+            }
+            DropdownMenuItem(onClick = { open = false; state.keepInLibrary(index) }, modifier = Modifier.testTag("colour-menu-library-$index")) {
+                Text("Keep in the library", style = MaterialTheme.typography.body2)
             }
             Divider()
             PaletteFormat.entries.forEach { format ->

@@ -13,7 +13,8 @@ val SWATCH_HEIGHTS = 28f..260f
  * them [chosen] is the one the wheel's slider and the hex field work on, [keep] are the ones a new
  * palette generated leaves as they are, and with [linked] they move all together on the wheel.
  * [name] is its letter, kept while it lives; [height] how tall its swatches are drawn, in dp;
- * [folded] whether it shows as one strip.
+ * [folded] whether it shows as one strip. A palette taken from a picture keeps the [picture]'s path
+ * and the [points] its colours were taken at, 0..1 across it, one per custom colour.
  */
 data class Palette(
     val name: String,
@@ -29,6 +30,8 @@ data class Palette(
     val linked: Boolean = false,
     val height: Float = SWATCH_HEIGHT,
     val folded: Boolean = false,
+    val picture: String? = null,
+    val points: List<Pair<Float, Float>> = emptyList(),
 ) {
     /** Its colours on [wheel], in order; in a custom palette the one chosen is marked as the base. */
     fun swatches(wheel: Wheel): List<Swatch> =

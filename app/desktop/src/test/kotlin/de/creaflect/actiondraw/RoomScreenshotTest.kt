@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
@@ -372,6 +374,15 @@ class RoomScreenshotTest {
         onNodeWithTag("card-${items[2].id}").performMouseInput { rightClick(center) }
         mainClock.advanceTimeBy(300)
         shoot("08-board-ring", Room.BOARDS)
+        // Past eight ways out the ring grows, neighbours 84 dp apart: a ninth at the same radius (64 dp)
+        // covered its neighbour's label, and as far apart as eight are (72 dp) the end of "Sketch over".
+        val ringButton = SemanticsMatcher("a button on the ring") { node ->
+            node.config.getOrNull(SemanticsProperties.TestTag).let { it != null && it.startsWith("ring-") && it != "ring-menu" && it != "ring-more" }
+        }
+        val centres = onAllNodes(ringButton).fetchSemanticsNodes().map { it.boundsInRoot.center / density.density }
+        assertTrue(centres.size >= 9, "every way out on the ring: ${centres.size}")
+        val nearest = centres.indices.flatMap { i -> (i + 1 until centres.size).map { j -> (centres[i] - centres[j]).getDistance() } }.min()
+        assertTrue(nearest >= 80f, "buttons on the ring $nearest dp apart")
         onNodeWithTag("ring-menu").performKeyInput { pressKey(androidx.compose.ui.input.key.Key.Escape) }
         mainClock.advanceTimeBy(300)
         world.boards.setLayout(BoardLayouts.GRID)
@@ -604,5 +615,19 @@ class RoomScreenshotTest {
         colour.toggleLinked()
         mainClock.advanceTimeBy(500)
         shoot("22-colour-second-round", Room.COLOUR)
+    }
+
+    /** The Colour room's third round: the gamut mask on the wheel, and the workbench mixing blue into yellow as light and as paint. */
+    @Test
+    fun theColourRoomsMaskAndWorkbench() = window {
+        val world = World()
+        val colour = world.rooms.colour
+        colour.toggleMask()
+        colour.useMixFrom(de.creaflect.actiondraw.colour.Rgb.parseHex("#2040C0"))
+        colour.useMixTo(de.creaflect.actiondraw.colour.Rgb.parseHex("#F0D020"))
+        world.app.enter(Screen.Colour)
+        world.show(this)
+        mainClock.advanceTimeBy(500)
+        shoot("23-colour-mask-and-mixing", Room.COLOUR)
     }
 }

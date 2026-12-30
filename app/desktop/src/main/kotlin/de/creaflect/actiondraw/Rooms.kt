@@ -137,8 +137,8 @@ class Rooms(val lib: Lib, host: HostServices = HostServices.None) {
         boards = boards,
     )
 
-    /** The rooms that take what others hand them: drawing first, then composing, then looking, then comparing. */
-    private fun receivers(): List<Receiver> = listOf(sketch, collage, lens, practice)
+    /** The rooms that take what others hand them: drawing first, then composing, then looking, then choosing colours, then comparing. */
+    private fun receivers(): List<Receiver> = listOf(sketch, collage, lens, colour, practice)
 }
 
 /**

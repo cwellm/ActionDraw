@@ -8,8 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toComposeImageBitmap
@@ -21,6 +25,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.creaflect.actiondraw.colour.ColourRoomState
+import de.creaflect.actiondraw.colour.GamutMask
 import de.creaflect.actiondraw.colour.Hsv
 import de.creaflect.actiondraw.colour.Rgb
 import de.creaflect.actiondraw.colour.Rule
@@ -68,10 +73,48 @@ internal fun ColourWheel(state: ColourRoomState, size: Dp, modifier: Modifier = 
                 }
             }
         }
+        state.mask?.let { mask(it, centre, radius) }
         val swatches = state.swatches
         swatches.forEach { sw -> drawLine(Color.White.copy(alpha = 0.45f), centre, markerAt(state.wheel, sw.colour, centre, radius), 1.dp.toPx()) }
-        swatches.forEach { sw -> marker(sw, state.shown(sw.colour.toRgb()), markerAt(state.wheel, sw.colour, centre, radius)) }
+        swatches.forEach { sw ->
+            val at = markerAt(state.wheel, sw.colour, centre, radius)
+            marker(sw, state.shown(sw.colour.toRgb()), at)
+            // A colour the mask leaves out: ringed, so the palette can be brought inside it.
+            if (state.mask?.shows(sw.colour, state.wheel) == false) {
+                drawCircle(OUTSIDE, (if (sw.base) 15.dp else 12.dp).toPx(), at, style = Stroke(2.dp.toPx()))
+            }
+        }
     }
+}
+
+private val OUTSIDE = Color(0xFFF08A7E)
+
+/** The gamut mask: what lies outside it dimmed, its outline, and its two handles — its middle, and its first corner. */
+private fun DrawScope.mask(mask: GamutMask, centre: Offset, radius: Float) {
+    val corners = mask.corners().map { (x, y) -> centre + Offset(x * radius, y * radius) }
+    val shape = Path().apply {
+        moveTo(corners.first().x, corners.first().y)
+        corners.drop(1).forEach { lineTo(it.x, it.y) }
+        close()
+    }
+    val outside = Path().apply {
+        fillType = PathFillType.EvenOdd
+        addOval(Rect(centre, radius))
+        addPath(shape)
+    }
+    drawPath(outside, Color.Black.copy(alpha = 0.55f))
+    drawPath(shape, Color.White.copy(alpha = 0.9f), style = Stroke(2.dp.toPx()))
+    val middle = centre + Offset(mask.x * radius, mask.y * radius)
+    drawRect(Color.White, topLeft = middle - Offset(5.dp.toPx(), 5.dp.toPx()), size = Size(10.dp.toPx(), 10.dp.toPx()))
+    drawRect(Color.Black.copy(alpha = 0.6f), topLeft = middle - Offset(5.dp.toPx(), 5.dp.toPx()), size = Size(10.dp.toPx(), 10.dp.toPx()), style = Stroke(1.dp.toPx()))
+    drawCircle(Color.White, 6.dp.toPx(), corners.first())
+    drawCircle(Color.Black.copy(alpha = 0.6f), 6.dp.toPx(), corners.first(), style = Stroke(1.dp.toPx()))
+}
+
+/** Where the mask's handles are on a wheel of [radius] round [centre]: its middle and its first corner. */
+internal fun maskHandles(mask: GamutMask, centre: Offset, radius: Float): Pair<Offset, Offset> {
+    val (fx, fy) = mask.corners().first()
+    return (centre + Offset(mask.x * radius, mask.y * radius)) to (centre + Offset(fx * radius, fy * radius))
 }
 
 private fun DrawScope.marker(sw: Swatch, rgb: Rgb, at: Offset) {
@@ -101,8 +144,34 @@ private suspend fun PointerInputScope.dragOnTheWheel(state: ColourRoomState) = a
         return wheelAngle(x, y) to hypot(x, y).coerceAtMost(1f)
     }
 
-    val swatches = state.swatches
     val grab = GRAB.toPx()
+    // The mask's handles first: they are there to be taken.
+    state.mask?.let { mask ->
+        val (middle, corner) = maskHandles(mask, centre, radius)
+        val onCorner = (corner - down.position).getDistance() <= grab
+        val onMiddle = (middle - down.position).getDistance() <= grab
+        if (onCorner || onMiddle) {
+            down.consume()
+            var last = down.position
+            while (true) {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                if (!change.pressed) break
+                if (change.positionChanged()) {
+                    val p = change.position
+                    if (onCorner) {
+                        state.maskCornerTo((p.x - centre.x) / radius, (p.y - centre.y) / radius)
+                    } else {
+                        state.moveMask((p.x - last.x) / radius, (p.y - last.y) / radius)
+                    }
+                    last = p
+                    change.consume()
+                }
+            }
+            state.settle()
+            return@awaitEachGesture
+        }
+    }
+    val swatches = state.swatches
     val near = swatches.indices
         .map { it to (markerAt(state.wheel, swatches[it].colour, centre, radius) - down.position).getDistance() }
         .filter { it.second <= grab }

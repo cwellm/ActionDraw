@@ -123,7 +123,7 @@ internal fun handleKey(event: KeyEvent, rooms: Rooms, windowState: WindowState):
 
         Screen.Lens -> handleLensRoomKey(event.key, event.isCtrlPressed, rooms.lens)
 
-        Screen.Colour -> handleColourKey(event.key, rooms.colour)
+        Screen.Colour -> handleColourKey(event.key, rooms.colour, event.isCtrlPressed, event.isShiftPressed)
 
         Screen.Collage -> handleCollageKey(event.key, event.isCtrlPressed, event.isShiftPressed, rooms.collage)
 

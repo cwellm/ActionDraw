@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.filterToOne
@@ -17,6 +18,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
@@ -338,5 +340,115 @@ class ColourRoomScreenTest {
         assertEquals(2, s.palettes.size)
         assertEquals(listOf("#112233", "#445566"), s.swatches.map { it.colour.hex })
         onNodeWithTag("colour-hex-list").assertDoesNotExist()
+    }
+
+    // ---- The third round ----
+
+    @Test
+    fun theWorkbenchsToolsAreOneClickAway() = room {
+        val s = state()
+        show(s)
+        onNodeWithTag("colour-tool-VARIATIONS").performScrollTo().performClick()
+        waitForIdle()
+        val key = s.palette.key
+        onNodeWithTag("colour-variation-0-2").performScrollTo().performClick()
+        waitForIdle()
+        assertNotEquals(key, s.palette.key, "a shade taken as the base")
+        for (tool in Tool.entries) {
+            onNodeWithTag("colour-tool-${tool.name}").performScrollTo().performClick()
+            waitForIdle()
+            assertEquals(tool, s.tool)
+        }
+        onNodeWithTag("colour-tool-PROPORTIONS").performScrollTo().performClick()
+        waitForIdle()
+        onNodeWithTag("colour-proportion-ITTEN").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals(Proportion.ITTEN, s.proportion)
+        onNodeWithTag("colour-proportion-bar", useUnmergedTree = true).assertExists()
+    }
+
+    @Test
+    fun aPictureMarkerDraggedTakesTheColourWhereItIsLetGo() = room {
+        val s = state()
+        val file = File(home, "dusk.png")
+        val image = java.awt.image.BufferedImage(200, 100, java.awt.image.BufferedImage.TYPE_INT_RGB)
+        image.createGraphics().apply {
+            paint = java.awt.Color(0xE0, 0x78, 0x2F)
+            fillRect(0, 0, 100, 100)
+            paint = java.awt.Color(0x24, 0x40, 0xC0)
+            fillRect(100, 0, 100, 100)
+            dispose()
+        }
+        javax.imageio.ImageIO.write(image, "png", file)
+        s.paletteFromPicture(file)
+        show(s)
+        val node = onNodeWithTag("colour-picture-1", useUnmergedTree = true).fetchSemanticsNode()
+        val orange = s.palette.custom.indexOfFirst { it.hex == "#E0782F" }
+        val (px, py) = s.palette.points[orange]
+        val from = Offset(px * node.size.width, py * node.size.height)
+        val to = Offset(0.85f * node.size.width, 0.5f * node.size.height)
+        onNodeWithTag("colour-picture-1", useUnmergedTree = true).performMouseInput {
+            moveTo(from)
+            press()
+            for (i in 1..30) moveTo(from + (to - from) * (i / 30f))
+            release()
+        }
+        waitForIdle()
+        assertEquals("#2440C0", s.palette.custom[orange].hex, "the marker moved into the blue takes the blue")
+    }
+
+    @Test
+    fun theMaskIsMovedByItsMiddleOnTheWheel() = room {
+        val s = state()
+        s.toggleMask()
+        show(s)
+        assertWhole("colour-mask")
+        val wheel = onNodeWithTag("colour-wheel").fetchSemanticsNode()
+        val r = wheel.size.width / 2f
+        val centre = Offset(r, wheel.size.height / 2f)
+        val (middle, _) = de.creaflect.actiondraw.colour.ui.maskHandles(s.mask!!, centre, r)
+        val x = s.mask!!.x
+        onNodeWithTag("colour-wheel").performMouseInput {
+            moveTo(middle)
+            press()
+            for (i in 1..20) moveTo(middle + Offset(i * 1.5f, 0f))
+            release()
+        }
+        waitForIdle()
+        assertEquals(x + 30f / r, s.mask!!.x, 0.01f, "the mask moved with its middle")
+        onNodeWithTag("colour-mask-palette").performClick()
+        waitForIdle()
+        assertEquals(2, s.palettes.size)
+    }
+
+    @Test
+    fun undoApcaThePairFilterAndTheSeverityAreOnScreen() = room {
+        val s = state()
+        show(s)
+        assertWhole("colour-apca")
+        s.setKeyHex("#FF0000")
+        waitForIdle()
+        onNodeWithTag("colour-undo").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals("#3A6EA6", s.palette.base.hex, "undone")
+        onNodeWithTag("colour-redo").performScrollTo().performClick()
+        waitForIdle()
+        assertEquals("#FF0000", s.palette.base.hex, "and done again")
+
+        // Neighbours of an analogous palette are far from 7 : 1: shown with their number, then faint without it.
+        val low = contrastRatio(s.swatches[0].colour.toRgb(), s.swatches[1].colour.toRgb())
+        assertTrue(low < 7.0, "a pair that fails AAA: $low")
+        onNodeWithTag("colour-pair-0-1", useUnmergedTree = true).onChildren().assertCountEquals(1)
+        onNodeWithTag("colour-pairs-AAA_NORMAL").performClick()
+        waitForIdle()
+        assertEquals(ContrastLevel.AAA_NORMAL, s.pairFilter)
+        onNodeWithTag("colour-pair-0-1", useUnmergedTree = true).onChildren().assertCountEquals(0)
+
+        onNodeWithTag("colour-view").performClick()
+        waitForIdle()
+        onNodeWithTag("colour-view-PROTANOMALY").performClick()
+        waitForIdle()
+        assertEquals(View.PROTANOMALY, s.view)
+        onNodeWithTag("colour-severity").assertIsDisplayed()
     }
 }

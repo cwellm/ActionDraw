@@ -91,11 +91,11 @@ wheels the sources name are offered.
   can have it)
 - ✅ **More palettes**, in number and in kind: F13.7 (eight now, and five new kinds)
 
-### 🔄 F13.7 More palettes
+### ✅ F13.7 More palettes
 *In number:*
 - ✅ More than four at once — eight: a palette folded to a single strip of colours, unfolded with a click,
   so eight or more fit one below the other; duplicate a palette
-- ⬜ A library: palettes kept under a name, across runs, to take out again into the room — as
+- ✅ A library: palettes kept under a name, across runs, to take out again into the room — as
   Coolors' collections and Adobe's libraries keep them
 - ✅ A palette from a list of hex codes pasted in, from any text (Coolors' *Parse palette*) — the
   quickest way in from another tool
@@ -112,58 +112,87 @@ wheels the sources name are offered.
   value studies as much as for design (OKLCH)
 - ✅ **A gradient palette**: n colours between two, mixed in OKLab, which keeps its hue where an
   RGB gradient goes grey in the middle (Coolors' gradient palette; Evil Martians)
-- ⬜ **Contrast-led ramps**: steps chosen to reach given contrast ratios against a background —
+- ✅ **Contrast-led ramps**: steps chosen to reach given contrast ratios against a background —
   3, 4.5, 7 — checked after rounding to whole RGB values (Adobe Leonardo)
-- ⬜ **A picture's colours** as a palette — its dominant and accent colours, the markers movable
+- ✅ **A picture's colours** as a palette — its dominant and accent colours, the markers movable
   on the picture to refine them (Adobe Color, Coolors) — handed over from the Lens, a board or a
   session along the hand-off seam
-- ⬜ **Limited palettes**: a few pigments chosen — the Zorn palette's ochre, red, black and
+- ✅ **Limited palettes**: a few pigments chosen — the Zorn palette's ochre, red, black and
   white the classic — and the room's palette made of what they mix to (the Zorn page could not be
   read this round; the idea is well known, its details to be checked)
 
-### 🔄 F13.8 Working a palette (the research)
+### ✅ F13.8 Working a palette (the research)
 - ✅ **Lock and generate**: a ring to keep any colour of a custom palette; *Generate* (and the space bar) makes a new
   palette of the harmony around the locked colours, the others free (Coolors, Huemint)
 - ✅ **The whole palette at once**: sliders for hue (turn everything), saturation, brightness and
   warm–cool, over the palette as it is (Paletton's brightness and saturation; Coolors' variations)
-- ⬜ **Variations of a colour**: its shades, tints, tones and neighbouring hues in a strip, a
+- ✅ **Variations of a colour**: its shades, tints, tones and neighbouring hues in a strip, a
   click taking one into the palette (Coolors' variation tabs: shade, saturation, hue, temperature)
-- ⬜ Undo and redo in the room (Realtime Colors)
-- ⬜ **Proportions**: the palette shown as areas in proportion — 60/30/10, or by Itten's contrast
+- ✅ Undo and redo in the room (Realtime Colors)
+- ✅ **Proportions**: the palette shown as areas in proportion — 60/30/10, or by Itten's contrast
   of extension, where light hues take less room than dark ones (Itten's numbers from Goethe's light
   values: to be taken from his book; the page read names the contrast without them)
 
-### 🔄 F13.9 Seeing it as others do (the research)
+### ✅ F13.9 Seeing it as others do (the research)
 - ✅ **Colour-blind views** of the palettes and the checker: protanopia and deuteranopia after
   Viénot 1999, tritanopia after Brettel 1997 (the only valid choice for it), the anomalous kinds
   after Machado 2009; computed in linear RGB — skipping the sRGB decode makes everything too dark;
   achromatopsia is *Values* (DaltonLens's reviews; Paletton and Adobe Color offer the same)
-- ⬜ **APCA beside WCAG 2**: the contrast proposed for WCAG 3, signed by polarity (dark on light
+- ✅ **APCA beside WCAG 2**: the contrast proposed for WCAG 3, signed by polarity (dark on light
   or light on dark), on a scale of Lc — 90 preferred for body text, 75 its minimum, 60 for other
   content text, 45 for headlines, 30 for placeholder text, 15 the least for anything that must be
   seen. Still a draft (algorithm 0.0.98G-4g), and its reference code carries licence limits: to be
   written from the published constants, and shown as a second opinion, not a verdict
   (*APCA in a Nutshell*; Myndex/apca-w3)
-- ⬜ **The pair grid filtered**: only the pairs that pass a chosen level (Coolors' *Valid / All*)
-- ⬜ **Simultaneous contrast**: one colour shown on two grounds side by side, to see it change
+- ✅ **The pair grid filtered**: only the pairs that pass a chosen level (Coolors' *Valid / All*)
+- ✅ **Simultaneous contrast**: one colour shown on two grounds side by side, to see it change
   (Itten after Chevreul; Albers' *Interaction of Color* — its page could not be read this round)
-- ⬜ **The palette on a picture**: a sample drawing or poster coloured by the palette's roles,
+- ✅ **The palette on a picture**: a sample drawing or poster coloured by the palette's roles,
   ground, mass and accent, as Paletton and Realtime Colors preview theirs on a design
 
-### ⬜ F13.10 For painters (the research)
-- ⬜ **A gamut mask on the wheel** (James Gurney's colour wheel masking): a triangle or a long
+### 🔄 F13.10 For painters (the research)
+- ✅ **A gamut mask on the wheel** (James Gurney's colour wheel masking): a triangle or a long
   diamond laid on the wheel, turned and sized, its corners short of the rim where no colour is at
   full strength; what is outside dimmed; the palette is what the mask shows, a minor colour near
   the centre allowed in
 - ⬜ A mask suggested from a picture: where its colours lie on the wheel
-- ⬜ **Mixing as paint mixes**: a strip between two colours mixed as pigments (Kubelka–Munk),
+- ✅ **Mixing as paint mixes**: a strip between two colours mixed as pigments (Kubelka–Munk),
   beside the RGB mix — blue and yellow make green, not grey. Mixbox does this but is licensed for
-  non-commercial use only: to be written from Kubelka–Munk itself
+  non-commercial use only: written instead after spectral.js (MIT), its spectral data checked by
+  every colour reflecting back as itself; Burns's spectral data, the first choice, could not be
+  reached (an expired certificate)
 
 ### ✅ F13.11 Out and in
 - ✅ A palette onto a board as a card
 - ✅ Out as GPL (GIMP, Krita), ASE (Adobe), ACO (Photoshop), CSS, or a PNG swatch sheet with the hex
   values written under the colours (formats as Coolors and Paletton offer them)
+
+### How the third round was built (2026-12-30)
+- Items 11–15 of the list, straight through: the gamut mask (a triangle or a long diamond, moved
+  by its middle and turned and sized by its first corner, the rest of the wheel dimmed, colours
+  it leaves out ringed, a palette of what it shows); a picture's colours (k-means in OKLab, the
+  dominant colours and an accent, markers on the picture to drag — the room now takes pictures
+  handed from every other room as *Its colours*, and a sketch's page too, without markers); paint
+  mixing after spectral.js; APCA as a second opinion, written from the published constants and
+  checked against the published examples; and the workbench under the palettes — mixing,
+  variations, proportions (Itten's figures from Goethe's light values, from his book, not read
+  again this round), simultaneous contrast, the palette on a small landscape, a contrast ramp,
+  limited palettes (Zorn, primaries, earths, the palette's own) — the library, undo and redo
+  (Ctrl+Z, Ctrl+Y), the pair grid's filter, and the anomalous colour-blind views at a severity
+  (Machado 2009, colour-science's matrices, BSD-3)
+- Undo goes back over the room's colours — palettes, wheel, mask, checker — not over how it
+  is looked at; a drag is one step. A severity is chosen in steps: a menu measures what is in it,
+  and a slider will not be measured so
+- A marker is placed where its colour matches best and, of those places, nearest the middle of
+  its patch: the first matching pixel was a corner, which the picture's rounded edge clips away.
+- The Colour room taking pictures made a fifth way out of Live Sketch's and the Collage's headers,
+  which pushed *Back* off them: past two, the ways out fold into *Send ▾*, as the Lens has them; and
+  a ninth button on a board's ring laid each button over its neighbour's label: past eight the ring
+  grows, its buttons 84 dp apart (as far apart as eight still hid a letter). A test that took 85
+  minutes was the computer in standby, not the code
+- 31 guards broken on purpose and seen red, after a control that changes nothing stayed green;
+  two stayed green the first time (paint's magenta curve, APCA's exponent for the ground) — the
+  tests mixed and measured only where neither counts, and now check more of the published values
 
 ### How the second round was built (2026-12-29)
 - Items 1–10 of the list agreed then: the four points of F13.6, more palettes in number,

@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.colour.ColourRoomState
 import de.creaflect.actiondraw.colour.ContrastLevel
 import de.creaflect.actiondraw.colour.Rgb
+import de.creaflect.actiondraw.colour.apcaUseOf
 import de.creaflect.actiondraw.colour.contrastRatio
 import de.creaflect.actiondraw.colour.grey
 import de.creaflect.actiondraw.colour.greys
@@ -76,7 +77,14 @@ internal fun ContrastColumn(room: ColourRoomState, modifier: Modifier) {
         )
         Verdicts(room.ratio)
         Values(room.text, room.background)
-        Text("Pairs in palette ${room.palette.name}: text down, background across", style = MaterialTheme.typography.caption, color = Design.colors.muted)
+        Apca(room.apca)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Pairs in ${room.palette.name}", style = MaterialTheme.typography.caption, color = Design.colors.muted, modifier = Modifier.padding(end = 4.dp))
+            Tab("All", room.pairFilter == null, "colour-pairs-all") { room.usePairFilter(null) }
+            listOf(ContrastLevel.AA_LARGE, ContrastLevel.AA_NORMAL, ContrastLevel.AAA_NORMAL).forEach { level ->
+                Tab(String.format(Locale.ROOT, "%.1f", level.needs), room.pairFilter == level, "colour-pairs-${level.name}") { room.usePairFilter(level) }
+            }
+        }
         PairGrid(room)
     }
 }
@@ -239,23 +247,27 @@ private fun PairGrid(room: ColourRoomState) {
                     Chip(room.shown(text), HEAD)
                     colours.forEachIndexed { column, background ->
                         val ratio = contrastRatio(text, background)
+                        // A pair the filter leaves out shows faintly, without its number.
+                        val shown = row == column || room.pairFilter?.passes(ratio) != false
                         Box(
                             Modifier
                                 .size(width = width, height = height)
                                 .clip(RoundedCornerShape(3.dp))
-                                .background(Color(room.shown(background).argb))
+                                .background(Color(room.shown(background).argb).copy(alpha = if (shown) 1f else 0.15f))
                                 .clickable { room.check(text, background) }
                                 .testTag("colour-pair-$row-$column"),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Text(
-                                if (row == column) "—" else String.format(Locale.ROOT, "%.1f", floor(ratio * 10) / 10),
-                                color = Color(room.shown(text).argb),
-                                fontSize = if (width < 30.dp) 9.sp else 11.sp,
-                                fontWeight = if (ContrastLevel.AA_NORMAL.passes(ratio)) FontWeight.Bold else FontWeight.Normal,
-                                textAlign = TextAlign.Center,
-                                maxLines = 1,
-                            )
+                            if (shown) {
+                                Text(
+                                    if (row == column) "—" else String.format(Locale.ROOT, "%.1f", floor(ratio * 10) / 10),
+                                    color = Color(room.shown(text).argb),
+                                    fontSize = if (width < 30.dp) 9.sp else 11.sp,
+                                    fontWeight = if (ContrastLevel.AA_NORMAL.passes(ratio)) FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -265,3 +277,21 @@ private fun PairGrid(room: ColourRoomState) {
 }
 
 private val HEAD = 16.dp
+
+/** APCA's contrast as a second opinion: Lc, which way round, and the most it is enough for — a draft for WCAG 3, not a verdict. */
+@Composable
+private fun Apca(lc: Double) {
+    val use = apcaUseOf(lc)
+    Column(Modifier.testTag("colour-apca")) {
+        Text(
+            "APCA Lc ${abs(lc).roundToInt()}, ${if (lc < 0) "light on dark" else "dark on light"} (WCAG 3 draft)",
+            style = MaterialTheme.typography.caption,
+            color = Design.colors.text,
+        )
+        Text(
+            use?.let { "enough for ${it.label}: Lc ${it.needs.roundToInt()}" } ?: "below Lc 15: not to be seen",
+            style = MaterialTheme.typography.caption,
+            color = Design.colors.muted,
+        )
+    }
+}
