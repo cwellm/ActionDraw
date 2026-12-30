@@ -20,6 +20,206 @@ Background documents: [ACTIONDRAW_EXTENSION.md](ACTIONDRAW_EXTENSION.md) (explor
 
 ---
 
+## 🔄 M12 — Colour and contrast (on top: next)
+
+A seventh room on the palette, for choosing colours: the wheel with its harmonies — as Adobe
+Color has it (color.adobe.com/create/color-wheel) and as the harmony charts describe them
+(Wikipedia's *Harmony (color)*, The Color Atlas's *Color harmony relationships*) — palettes side
+by side, and a contrast checker. Everything on one screen at once, and every colour's hex a click
+away from the clipboard. Asked for on 2026-12-29, and put on top of the roadmap at the person's
+wish. None of the three sources gives angles; the placements below are the usual ones, and both
+wheels the sources name are offered.
+
+### ✅ F13.1 The room
+- ✅ **Colour** on the palette: a seventh well, in its own pigment — dioxazine violet, the one
+  hue the six pigments leave off the wheel; the room's header, Esc home, and the room as it was
+  left when it is opened again, wheel, palettes and checker (`:lib:feature:colour`, `ColourRoomState`
+  kept as JSON among the preferences; the well sits between the Lens and Sketch)
+- ✅ Everything on one screen at the size the app opens at (1120 dp): the wheel, every harmony
+  of the base colour, the palettes, the contrast checker — nothing behind a menu; held by a test
+  that every harmony, every swatch, every verdict and the last cell of the pair grid are on screen
+  whole at 1120 × 760 dp, and that no text is cut off
+
+### ✅ F13.2 The wheel and its harmonies
+- ✅ Two wheels: the **painter's** (red, yellow, blue — red's complement is green, yellow's
+  violet, blue's orange; the default, as on Adobe's wheel and the charts') and **light's** (RGB/HSB
+  — red's complement is cyan)
+- ✅ The base colour picked on the wheel (round = hue, out from the centre = saturation), its
+  brightness on a slider, or typed or pasted as hex
+- ✅ The harmonies, each placed from the base on the chosen wheel: complementary (2), analogous
+  (5), triad (3), split complementary (3), double split complementary (5), compound (4), square
+  (4), tetradic — the rectangle (4), monochromatic (one hue's tints and shades, 5), shades (5),
+  and custom (every colour free); a spread for those with an angle in them; any of a harmony's
+  markers dragged turns the whole harmony
+- ✅ Every harmony of the base colour at once, a row each; a click takes one for the palette
+- ✅ The wheel is drawn per pixel on the processor, once per change of wheel or brightness — not as
+  a shader, after the forms' first-frame hang (F10.11); the painter's wheel is light's hue mapped
+  through six landmarks (red, orange, yellow, green, blue, violet), even between them
+
+### ✅ F13.3 Hex values, ready to copy
+- ✅ Every swatch shows its hex, its RGB and its value (L*); a click copies the hex, a palette's
+  *Copy* copies all of them, one per line
+
+### ✅ F13.4 Palettes side by side
+- ✅ *Add a palette*: up to four, one below the other, each with its own base, harmony and spread
+  — two monochromatic ones, a warm one and a cool one; the wheel works on the one chosen, the
+  others' markers faint on it; a palette taken away again; all of them kept between runs
+- ✅ *Values*: every swatch as the grey of its lightness, to see a palette's value structure
+
+### ✅ F13.5 The contrast checker
+- ✅ Text and background, typed as hex or taken from any swatch; the WCAG 2 contrast ratio and
+  its verdicts — AA and AAA for normal and for large text, 3:1 for shapes and controls — over
+  a sample of the text on the background; swapped with one click
+- ✅ The value contrast a drawing needs: both colours' lightness (CIE L*), how far apart they
+  are, and the pair in grey
+- ✅ Every pair of the chosen palette at a glance, as a grid of ratios; a click puts the pair
+  into the checker
+- ✅ The arithmetic checked against numbers worked out apart from it: 21 for black on white, 4.48
+  for #777777 on white (just short of AA) and 4.54 for #767676 (just past it), L* 50.03 for
+  #777777. Twenty-four guards broken on purpose and seen red, after a control that changes
+  nothing stayed green
+
+### ✅ F13.6 After the first look (the person's points, 2026-12-29)
+- ✅ **A palette made larger by dragging**: its bottom edge drawn down makes its swatches taller —
+  kept per palette; the column between the palettes and the checker movable too, for width
+- ✅ **Custom, locked**: a lock on a custom palette, and with it on, the colour dragged takes the
+  others along as the harmonies do — turned by the same angle, their saturation scaled by the same
+  factor; lock off, one colour moves alone as now
+- ✅ **The checker's text colour on its own**: besides the palette's colours, a row of greys from
+  black to white in even steps of lightness, and a picker of its own (saturation and value square,
+  hue strip, hex, the colours used last — the one Sketch has, moved into the UI kit so both rooms
+  can have it)
+- ✅ **More palettes**, in number and in kind: F13.7 (eight now, and five new kinds)
+
+### ✅ F13.7 More palettes
+*In number:*
+- ✅ More than four at once — eight: a palette folded to a single strip of colours, unfolded with a click,
+  so eight or more fit one below the other; duplicate a palette
+- ✅ A library: palettes kept under a name, across runs, to take out again into the room — as
+  Coolors' collections and Adobe's libraries keep them
+- ✅ A palette from a list of hex codes pasted in, from any text (Coolors' *Parse palette*) — the
+  quickest way in from another tool
+
+*In kind (the research):*
+- ✅ Further rules from the harmony charts: **hexadic** (six, 60° apart) and **near analogous**
+  (60° and 300°) (Wikipedia, *Color scheme*)
+- ✅ **Even lightness**: every harmony optionally built in OKLCH, so its colours are equally light
+  to the eye. HSB's hues are not — at the same S and V, yellow and cyan look far lighter than blue;
+  Ottosson measures HSB's lightness error at 11.6 (RMS) against 0.2 for OKLab. Hue kept, chroma
+  lowered where a colour falls outside sRGB (Ottosson, *A perceptual color space*; Evil Martians,
+  *OKLCH in CSS*)
+- ✅ **Tonal ramps**: one hue in many even steps of lightness, chroma held or tapered — for
+  value studies as much as for design (OKLCH)
+- ✅ **A gradient palette**: n colours between two, mixed in OKLab, which keeps its hue where an
+  RGB gradient goes grey in the middle (Coolors' gradient palette; Evil Martians)
+- ✅ **Contrast-led ramps**: steps chosen to reach given contrast ratios against a background —
+  3, 4.5, 7 — checked after rounding to whole RGB values (Adobe Leonardo)
+- ✅ **A picture's colours** as a palette — its dominant and accent colours, the markers movable
+  on the picture to refine them (Adobe Color, Coolors) — handed over from the Lens, a board or a
+  session along the hand-off seam
+- ✅ **Limited palettes**: a few pigments chosen — the Zorn palette's ochre, red, black and
+  white the classic — and the room's palette made of what they mix to (the Zorn page could not be
+  read this round; the idea is well known, its details to be checked)
+
+### ✅ F13.8 Working a palette (the research)
+- ✅ **Lock and generate**: a ring to keep any colour of a custom palette; *Generate* (and the space bar) makes a new
+  palette of the harmony around the locked colours, the others free (Coolors, Huemint)
+- ✅ **The whole palette at once**: sliders for hue (turn everything), saturation, brightness and
+  warm–cool, over the palette as it is (Paletton's brightness and saturation; Coolors' variations)
+- ✅ **Variations of a colour**: its shades, tints, tones and neighbouring hues in a strip, a
+  click taking one into the palette (Coolors' variation tabs: shade, saturation, hue, temperature)
+- ✅ Undo and redo in the room (Realtime Colors)
+- ✅ **Proportions**: the palette shown as areas in proportion — 60/30/10, or by Itten's contrast
+  of extension, where light hues take less room than dark ones (Itten's numbers from Goethe's light
+  values: to be taken from his book; the page read names the contrast without them)
+
+### ✅ F13.9 Seeing it as others do (the research)
+- ✅ **Colour-blind views** of the palettes and the checker: protanopia and deuteranopia after
+  Viénot 1999, tritanopia after Brettel 1997 (the only valid choice for it), the anomalous kinds
+  after Machado 2009; computed in linear RGB — skipping the sRGB decode makes everything too dark;
+  achromatopsia is *Values* (DaltonLens's reviews; Paletton and Adobe Color offer the same)
+- ✅ **APCA beside WCAG 2**: the contrast proposed for WCAG 3, signed by polarity (dark on light
+  or light on dark), on a scale of Lc — 90 preferred for body text, 75 its minimum, 60 for other
+  content text, 45 for headlines, 30 for placeholder text, 15 the least for anything that must be
+  seen. Still a draft (algorithm 0.0.98G-4g), and its reference code carries licence limits: to be
+  written from the published constants, and shown as a second opinion, not a verdict
+  (*APCA in a Nutshell*; Myndex/apca-w3)
+- ✅ **The pair grid filtered**: only the pairs that pass a chosen level (Coolors' *Valid / All*)
+- ✅ **Simultaneous contrast**: one colour shown on two grounds side by side, to see it change
+  (Itten after Chevreul; Albers' *Interaction of Color* — its page could not be read this round)
+- ✅ **The palette on a picture**: a sample drawing or poster coloured by the palette's roles,
+  ground, mass and accent, as Paletton and Realtime Colors preview theirs on a design
+
+### 🔄 F13.10 For painters (the research)
+- ✅ **A gamut mask on the wheel** (James Gurney's colour wheel masking): a triangle or a long
+  diamond laid on the wheel, turned and sized, its corners short of the rim where no colour is at
+  full strength; what is outside dimmed; the palette is what the mask shows, a minor colour near
+  the centre allowed in
+- ⬜ A mask suggested from a picture: where its colours lie on the wheel
+- ✅ **Mixing as paint mixes**: a strip between two colours mixed as pigments (Kubelka–Munk),
+  beside the RGB mix — blue and yellow make green, not grey. Mixbox does this but is licensed for
+  non-commercial use only: written instead after spectral.js (MIT), its spectral data checked by
+  every colour reflecting back as itself; Burns's spectral data, the first choice, could not be
+  reached (an expired certificate)
+
+### ✅ F13.11 Out and in
+- ✅ A palette onto a board as a card
+- ✅ Out as GPL (GIMP, Krita), ASE (Adobe), ACO (Photoshop), CSS, or a PNG swatch sheet with the hex
+  values written under the colours (formats as Coolors and Paletton offer them)
+
+### How the third round was built (2026-12-30)
+- Items 11–15 of the list, straight through: the gamut mask (a triangle or a long diamond, moved
+  by its middle and turned and sized by its first corner, the rest of the wheel dimmed, colours
+  it leaves out ringed, a palette of what it shows); a picture's colours (k-means in OKLab, the
+  dominant colours and an accent, markers on the picture to drag — the room now takes pictures
+  handed from every other room as *Its colours*, and a sketch's page too, without markers); paint
+  mixing after spectral.js; APCA as a second opinion, written from the published constants and
+  checked against the published examples; and the workbench under the palettes — mixing,
+  variations, proportions (Itten's figures from Goethe's light values, from his book, not read
+  again this round), simultaneous contrast, the palette on a small landscape, a contrast ramp,
+  limited palettes (Zorn, primaries, earths, the palette's own) — the library, undo and redo
+  (Ctrl+Z, Ctrl+Y), the pair grid's filter, and the anomalous colour-blind views at a severity
+  (Machado 2009, colour-science's matrices, BSD-3)
+- Undo goes back over the room's colours — palettes, wheel, mask, checker — not over how it
+  is looked at; a drag is one step. A severity is chosen in steps: a menu measures what is in it,
+  and a slider will not be measured so
+- A marker is placed where its colour matches best and, of those places, nearest the middle of
+  its patch: the first matching pixel was a corner, which the picture's rounded edge clips away.
+- The Colour room taking pictures made a fifth way out of Live Sketch's and the Collage's headers,
+  which pushed *Back* off them: past two, the ways out fold into *Send ▾*, as the Lens has them; and
+  a ninth button on a board's ring laid each button over its neighbour's label: past eight the ring
+  grows, its buttons 84 dp apart (as far apart as eight still hid a letter). A test that took 85
+  minutes was the computer in standby, not the code
+- 31 guards broken on purpose and seen red, after a control that changes nothing stayed green;
+  two stayed green the first time (paint's magenta curve, APCA's exponent for the ground) — the
+  tests mixed and measured only where neither counts, and now check more of the published values
+
+### How the second round was built (2026-12-29)
+- Items 1–10 of the list agreed then: the four points of F13.6, more palettes in number,
+  hexadic and near analogous, lock and generate, the whole-palette sliders, even lightness with
+  tonal ramps and gradients (one piece of OKLab, Ottosson's matrices), the colour-blind views
+  (libDaltonLens's matrices, public domain), and the files out and the board card. A keep ring
+  is on custom palettes only: a harmony is all one base, so *Generate* gives it a new base and
+  keeps the harmony. The anomalous kinds of colour-blindness (Machado 2009) are left for later
+- Space is taken where the room's content has the focus, before a button that kept the focus
+  from its click can take it as a click; never while a field of the room is typed in
+- The palette files go out through the lib (`PaletteFiles`, a new domain contract, written
+  whole or not at all); the picker Sketch had moved into the UI kit for both rooms
+- The room's screen tests now draw in the app's own theme: the module's tests had drawn in the
+  design system alone, and missed a label the app's fonts cut short. Twenty-nine guards
+  broken on purpose and seen red, after a control that changes nothing stayed green
+
+### Sources read for F13.6–F13.11 (2026-12-29)
+coolors.co (generator, contrast checker) · color.adobe.com (image, accessibility) · huemint.com
+(about) · realtimecolors.com · paletton.com · Wikipedia *Color scheme* and *Johannes Itten* ·
+bottosson.github.io *Oklab* · Evil Martians *OKLCH in CSS* · github.com/adobe/leonardo and
+leonardocolor.io · *APCA in a Nutshell* and github.com/Myndex/apca-w3 · daltonlens.org (two
+articles on simulating colour-blindness) · W3C *Understanding SC 1.4.3* · Gurney Journey *Color
+wheel masking, part 1* · scrtwpns.com/mixbox. Not read (failed): the Zorn palette and *Interaction
+of Color* on Wikipedia, Gurney's part 2, Material's HCT article, Lyft's ColorBox.
+
+---
+
 ## ✅ M0 — Practice core (shipped)
 
 ### ✅ Timed reference sessions

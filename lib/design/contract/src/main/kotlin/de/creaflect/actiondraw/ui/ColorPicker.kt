@@ -1,4 +1,4 @@
-package de.creaflect.actiondraw.sketch.ui
+package de.creaflect.actiondraw.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -37,11 +37,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 /** Hue, saturation, value in 0..1 — the picker's own model; ARGB in and out. */
-data class Hsv(val h: Float, val s: Float, val v: Float) {
+private data class PickerHsv(val h: Float, val s: Float, val v: Float) {
     fun toArgb(): Int = Color.hsv(h * 360f, s, v).toArgb()
 
     companion object {
-        fun fromArgb(argb: Int): Hsv {
+        fun fromArgb(argb: Int): PickerHsv {
             val r = ((argb shr 16) and 0xFF) / 255f
             val g = ((argb shr 8) and 0xFF) / 255f
             val b = (argb and 0xFF) / 255f
@@ -55,7 +55,7 @@ data class Hsv(val h: Float, val s: Float, val v: Float) {
                 else -> ((r - g) / delta + 4f) / 6f
             }
             val s = if (max == 0f) 0f else delta / max
-            return Hsv(h, s, max)
+            return PickerHsv(h, s, max)
         }
     }
 }
@@ -68,17 +68,18 @@ private fun Color.toArgb(): Int {
     return (a shl 24) or (r shl 16) or (g shl 8) or b
 }
 
-fun hexOf(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+private fun hexOf(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
 
-fun parseHex(text: String): Int? {
+private fun parseHex(text: String): Int? {
     val t = text.trim().removePrefix("#")
     if (t.length != 6 || !t.all { it.isLetterOrDigit() }) return null
     return runCatching { (0xFF000000.toInt() or t.toInt(16)) }.getOrNull()
 }
 
 /**
- * A colour picker for a pencil: a saturation/value square for the current hue, a hue strip, the
- * hex, the recent colours, and any palettes the caller brings (a board's). Every change goes
+ * A colour picker — Sketch's for its pencil, the Colour room's for its checker: a saturation/value
+ * square for the current hue, a hue strip, the hex, the recent colours, and any palettes the
+ * caller brings (a board's, the room's). Every change goes
  * out at once through [onPick]; there is nothing to confirm.
  */
 @Composable
@@ -91,10 +92,10 @@ fun ColorPicker(
     // Read from the colour once, then kept as hue/saturation/value: derived again from the
     // colour after every pick, a grey (saturation 0) would forget its hue and the square would
     // jump to red under the pointer.
-    var hsv by remember { mutableStateOf(Hsv.fromArgb(current)) }
+    var hsv by remember { mutableStateOf(PickerHsv.fromArgb(current)) }
     var hexText by remember { mutableStateOf(hexOf(current)) }
 
-    fun pick(next: Hsv) {
+    fun pick(next: PickerHsv) {
         hsv = next
         hexText = hexOf(next.toArgb())
         onPick(next.toArgb())
@@ -148,14 +149,14 @@ fun ColorPicker(
                 value = hexText,
                 onValueChange = { text ->
                     hexText = text
-                    parseHex(text)?.let { pick(Hsv.fromArgb(it)) }
+                    parseHex(text)?.let { pick(PickerHsv.fromArgb(it)) }
                 },
                 singleLine = true,
                 modifier = Modifier.weight(1f).testTag("colour-hex"),
             )
         }
-        Swatches("Recent", recent) { pick(Hsv.fromArgb(it)) }
-        palettes.forEach { (name, colors) -> Swatches(name, colors) { pick(Hsv.fromArgb(it)) } }
+        Swatches("Recent", recent) { pick(PickerHsv.fromArgb(it)) }
+        palettes.forEach { (name, colors) -> Swatches(name, colors) { pick(PickerHsv.fromArgb(it)) } }
     }
 }
 

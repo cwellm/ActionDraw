@@ -10,6 +10,8 @@ A small desktop tool for **action drawing**, in three parts:
   its own, with pictures, notes, links and Markdown documents, linked onto any number of boards.
 - **Live Sketch** — a page, a pencil, a colour, a pen: sketch with pressure and speed as with
   graphite, undo, save the picture with its strokes, hand it to a board or a concept.
+- **Colour** — the colour wheel with its harmonies, palettes side by side and a contrast
+  checker, every colour's hex a click away from the clipboard.
 
 Built with Compose for Desktop (Kotlin/JVM), so the same code runs on Windows and Linux
 (e.g. ArchLinux). How it looks and where it is going: [CONCEPT.md](CONCEPT.md). To build it and
@@ -213,7 +215,8 @@ graphite table, *cork* and *papyrus* stay.
 **The ring.** Right-click a card and porcelain buttons open round it, each leading into a room and
 carrying its pigment: **Draw these** (Practice), **Sketch over** — Live Sketch with the picture
 beside the page, or *Continue sketch* for one Live Sketch made — **To a collage** (laid on the
-collage as a piece to cut from), **Check the values** (the Lens), **To a concept** (any concept;
+collage as a piece to cut from), **Check the values** (the Lens), **Its colours** (the Colour
+room, a palette of the picture's colours), **Compare** (Practice), **To a concept** (any concept;
 linked onto the board if it is not yet, and the cards become the concept's), **Tag** and
 **Group**. The middle button, *More…*,
 opens the full menu with every other command. The arrows or `Tab` go round the ring, `Enter`
@@ -574,12 +577,70 @@ Under the mat is the **source drawer**: a board or a concept to draw from on its
 of the others), its pictures beside it as small prints. Click a print to lay it on the mat, or drag
 it out and let go where it should lie — as often as you like, each time a new piece to cut from.
 
-The ways out are in the header. **Sketch over** and **Check the values** take the collage into Live
-Sketch as the picture to draw over, or into the Lens; **Pin to a board** pins it to the board
+The ways out are in the header, under *Send ▾*: **Sketch over** and **Check the values** take the
+collage into Live Sketch as the picture to draw over, or into the Lens, **Its colours** into the
+Colour room as a palette, **Compare** into Practice; **Pin to a board** pins it to the board
 chosen; *Collage ▾ → Save as picture* (`Ctrl+S`) just saves it. Each draws the collage flat — its
 pieces as they lie, without their shadows, on paper, cut to the space they cover — and saves it as
 `<name>.png` beside the collage, again as it is now each time. *Add a picture…* and *Paste* are in
 *Collage ▾* too.
+
+## Colour — harmonies and contrast
+
+A room for choosing colours, with everything on one screen at once. On the left the **wheel**:
+round it the hues, out from its centre the saturation, at the brightness of the slider below it.
+The **painter's wheel** is the default — red, yellow and blue a third of the way round, so red's
+complement is green, yellow's violet and blue's orange, as on a paintbox and on Adobe Color's
+wheel; **light's wheel** (RGB, HSB) puts cyan across from red. A press on the wheel puts the base
+colour there; a press on one of the palette's markers takes it, and dragging it turns the whole
+harmony. Or type or paste the base as hex (`#3A6EA6`, or `#36A` and Enter).
+
+Under the wheel, **every harmony of the base colour** at once, a row each — analogous,
+monochromatic, triad, complementary, split complementary, double split complementary, square,
+tetradic, compound, shades — and **custom**, where every colour is dragged on its own; a click
+takes one for the palette. Those with an angle in them have a **spread**. Two more are built in
+OKLab, where equal steps look equal: a **tonal ramp** (one hue in even steps of lightness, the base
+among them) and a **gradient** to an end colour of its own. **Even lightness** makes a harmony's
+hues equally light to the eye — in HSB yellow looks far lighter than blue at the same settings.
+A custom palette's colours can be **locked together**: one dragged takes the others along.
+
+In the middle the **palettes**, one below the other, up to eight: each colour with its hex, its
+RGB and its value (L*). **A click on a colour copies its hex**; *Copy all* copies the palette's,
+one per line; a right click copies it as CSS or puts it into the checker. *+ Add a palette* adds
+one from the colour across the wheel, with the same harmony — two monochromatic ones side by
+side, a warm one and a cool one; a click on a palette gives it the wheel, where the others' markers
+show faintly. A palette's bottom edge **drawn down makes its swatches taller**; ▾ folds it to a
+strip; its ⋯ menu copies it, saves it as a GIMP/Krita palette (GPL), Adobe swatches (ASE),
+Photoshop swatches (ACO), CSS or a PNG swatch sheet, or **pins it onto a board** as a card; *Save
+all ▾* saves every palette in one file. *From hex codes…* makes a palette of the hex codes in
+any text pasted in. Under the chosen palette four sliders change it **whole**: turn, saturation,
+brightness, cool–warm. **Generate** (or `Space`) makes a new palette of the chosen harmony; in a
+custom palette the colours with their corner ring filled are kept. **View ▾** shows everything
+as it is, as values (greys of its lightness), or as a viewer with protanopia, deuteranopia or
+tritanopia sees it, or with the milder protanomaly, deuteranomaly or tritanomaly at a severity —
+the hex values stay the colours' own. **Gamut mask** lays a triangle or a long diamond on the
+wheel (James Gurney's colour wheel masking): drag its middle to move it, its first corner to turn
+and size it; what lies outside is dimmed, a palette colour outside is ringed, and *Palette of it*
+makes a palette of what it shows. *From a picture…* — or **Its colours** in any other room —
+takes a picture's dominant colours and an accent, with markers on the picture to drag elsewhere.
+`Ctrl`+`Z` / `Ctrl`+`Y` undo and redo.
+
+Under the palettes the **workbench**, a tool at a time: *Mixing* (two colours mixed as light and
+as paint — blue and yellow make grey in one and green in the other), *Variations* (shades, tints,
+tones, neighbours, cooler and warmer; a click takes one), *Proportions* (60·30·10, even, or
+Itten's contrast of extension), *Simultaneous contrast* (one colour on every ground), *On a
+picture* (the palette as a small landscape by its values), *Contrast ramp* (the hue at the ratios
+1.5 to 10 against the checker's background), *Limited palette* (Zorn's paints and others, and what
+each two mix to) and the *Library* (palettes kept under a name, from a palette's ⋯ menu).
+
+On the right, past a divider that moves, the **contrast checker**: text and background, as hex,
+picked from the palette or — the text — from a row of greys in even steps of lightness, or
+from a picker of its own behind each colour's square; a sample of the text on the background; WCAG 2's contrast ratio, cut and never
+rounded, and what it passes — AA and AAA for normal and large text, 3:1 for shapes and controls;
+both colours' lightness and how far apart they are, with the pair in grey — what holds apart in
+a drawing; APCA's contrast beside WCAG's as a second opinion (a draft for WCAG 3); and every pair
+of the chosen palette as a grid of ratios — all of them, or only those that pass 3, 4.5 or 7 — a
+click putting one into the checker. The room is kept as it was left.
 
 ## Keyboard shortcuts
 
@@ -678,6 +739,16 @@ on the lens chosen.
 | `Ctrl+S` | save the collage as a picture beside it |
 | `Ctrl+Z` / `Ctrl+Y` | undo · redo |
 | `Esc` | drop the cut · let go of the piece · Move again · back |
+
+### Colour
+
+| Key | Action |
+|---|---|
+| click a colour | copy its hex (right click: as CSS, or into the checker) |
+| `Space` | a new palette of the chosen harmony (kept colours stay) |
+| `Ctrl`+`Z` / `Ctrl`+`Y` (`Ctrl`+`Shift`+`Z`) | undo / redo |
+| `Enter` in a hex field | take the short form too (`#36A`) |
+| `Esc` | back where you came from |
 
 ## Going online
 

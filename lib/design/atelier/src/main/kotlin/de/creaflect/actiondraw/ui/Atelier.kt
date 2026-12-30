@@ -14,8 +14,8 @@ import androidx.compose.ui.unit.sp
 import de.creaflect.actiondraw.Room
 
 /**
- * The atelier (CONCEPT.md, *The design language*): a graphite table, paper with ink on it, and six
- * pigments, one per [Room] — the default design system. Screens never name it: they ask [Design],
+ * The atelier (CONCEPT.md, *The design language*): a graphite table, paper with ink on it, and a
+ * pigment per [Room] — the default design system. Screens never name it: they ask [Design],
  * and the app hands this one to [DesignTheme] ([AtelierTheme]).
  */
 object Atelier : DesignSystem {
@@ -44,6 +44,8 @@ object Atelier : DesignSystem {
         Room.CONCEPTS to Pigment("Viridian", Color(0xFF1A6F60), Color(0xFF5CC4AE), colors.paper),
         Room.SKETCH to Pigment("Madder rose", Color(0xFFB8324A), Color(0xFFEE8094), colors.paper),
         Room.COLLAGE to Pigment("Naples yellow", Color(0xFFD9A43A), Color(0xFFF0CB72), colors.ink),
+        // The one hue the six leave off the wheel, for the room that is about the wheel (M12).
+        Room.COLOUR to Pigment("Dioxazine violet", Color(0xFF5B3A94), Color(0xFFB79DF0), colors.paper),
     )
 
     override fun pigmentOf(room: Room): Pigment = pigments.getValue(room)

@@ -132,7 +132,7 @@ fun paletteStep(key: Key): Int? = when (key) {
 
 /**
  * Home: a porcelain mixing palette on the table under the lamp (CONCEPT.md, *Home: the palette*).
- * Six wells round the rim, one per room, each holding its pigment; the centre well is the mix —
+ * A well round the rim for each room, each holding its pigment; the centre well is the mix —
  * the selected room in a sentence and its next step. A click selects a well, a click on the
  * selected one opens it; the arrow keys and Tab turn the selection, Enter opens. Keyboard focus
  * always sits on the selected well, so Enter means the same thing as a second click.

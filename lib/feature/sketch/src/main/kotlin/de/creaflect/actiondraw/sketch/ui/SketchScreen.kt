@@ -73,6 +73,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.creaflect.actiondraw.Room
+import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.image.Pictures
 import de.creaflect.actiondraw.sketch.SketchEditor
 import de.creaflect.actiondraw.sketch.SketchState
@@ -217,13 +218,41 @@ private fun Header(state: SketchState, onHome: (() -> Unit)?) {
                 Flat("Save", tag = "sketch-save") { state.save() }
                 CrossRoomButton(Room.BOARDS, "To a board", Modifier.testTag("sketch-to-board")) { state.openEditor(SketchEditor.ToBoard) }
                 CrossRoomButton(Room.CONCEPTS, "To a concept", Modifier.testTag("sketch-to-concept")) { state.openEditor(SketchEditor.ToConcept) }
-                // Into the other rooms with the page as it is: the ways the hand-off seam has.
-                state.routes().forEach { route ->
-                    CrossRoomButton(route.to, route.label, Modifier.testTag("sketch-to-" + route.to.name.lowercase())) { state.handOff(route.to) }
+                // Into the other rooms with the page as it is: the ways the hand-off seam has — each a
+                // button while they are two at most, under *Send* once a room more would push Back off.
+                val routes = state.routes()
+                if (routes.size <= 2) {
+                    routes.forEach { route ->
+                        CrossRoomButton(route.to, route.label, Modifier.testTag("sketch-to-" + route.to.name.lowercase())) { state.handOff(route.to) }
+                    }
+                } else {
+                    SendMenu(state, routes)
                 }
                 Flat("Back", tag = "sketch-back") { state.leave() }
             },
         )
+    }
+}
+
+/** The page into another room, by a menu of the ways the seam has. */
+@Composable
+private fun SendMenu(state: SketchState, routes: List<Route>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Flat("Send ▾", tag = "sketch-send") { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            routes.forEach { route ->
+                DropdownMenuItem(
+                    onClick = {
+                        open = false
+                        state.handOff(route.to)
+                    },
+                    modifier = Modifier.testTag("sketch-to-" + route.to.name.lowercase()),
+                ) {
+                    Text(route.label, style = MaterialTheme.typography.body2)
+                }
+            }
+        }
     }
 }
 

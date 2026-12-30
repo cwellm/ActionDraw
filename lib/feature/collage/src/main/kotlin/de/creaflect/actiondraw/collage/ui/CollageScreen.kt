@@ -55,6 +55,7 @@ import de.creaflect.actiondraw.Room
 import de.creaflect.actiondraw.collage.CollageState
 import de.creaflect.actiondraw.collage.Collages
 import de.creaflect.actiondraw.collage.Tool
+import de.creaflect.actiondraw.handoff.Route
 import de.creaflect.actiondraw.ui.CrossRoomButton
 import de.creaflect.actiondraw.ui.Design
 import de.creaflect.actiondraw.ui.LocalDesign
@@ -161,9 +162,15 @@ private fun Header(state: CollageState, onHome: (() -> Unit)?) {
         actions = {
             CollageMenu(state)
             if (state.collage.pieces.isNotEmpty()) {
-                // The ways out, as the design has them: into the rooms that take the collage as a picture, and onto a board.
-                state.routes().forEach { route ->
-                    CrossRoomButton(route.to, route.label, Modifier.testTag("collage-to-" + route.to.name.lowercase())) { state.handOff(route.to) }
+                // The ways out, as the design has them: into the rooms that take the collage as a picture, and onto a board —
+                // a button each while they are two at most, under *Send* once a room more would push Back off.
+                val routes = state.routes()
+                if (routes.size <= 2) {
+                    routes.forEach { route ->
+                        CrossRoomButton(route.to, route.label, Modifier.testTag("collage-to-" + route.to.name.lowercase())) { state.handOff(route.to) }
+                    }
+                } else {
+                    SendMenu(state, routes)
                 }
                 PinButton(state)
             }
@@ -203,6 +210,28 @@ private fun CollageMenu(state: CollageState) {
                     open = false
                     state.open(file)
                 }, modifier = Modifier.testTag("collage-open-$name")) { Text(name) }
+            }
+        }
+    }
+}
+
+/** *Send ▾*: the collage, as a picture, into another room — the ways the seam has. */
+@Composable
+private fun SendMenu(state: CollageState, routes: List<Route>) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Flat("Send ▾", tag = "collage-send") { open = true }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            routes.forEach { route ->
+                DropdownMenuItem(
+                    onClick = {
+                        open = false
+                        state.handOff(route.to)
+                    },
+                    modifier = Modifier.testTag("collage-to-" + route.to.name.lowercase()),
+                ) {
+                    Text(route.label, style = MaterialTheme.typography.body2)
+                }
             }
         }
     }

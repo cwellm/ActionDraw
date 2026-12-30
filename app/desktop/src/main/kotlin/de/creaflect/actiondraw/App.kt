@@ -17,6 +17,7 @@ import de.creaflect.actiondraw.board.ui.BoardListScreen
 import de.creaflect.actiondraw.board.ui.BoardScreen
 import de.creaflect.actiondraw.collage.Collages
 import de.creaflect.actiondraw.collage.ui.CollageScreen
+import de.creaflect.actiondraw.colour.ui.ColourRoomScreen
 import de.creaflect.actiondraw.concept.ConceptState
 import de.creaflect.actiondraw.concept.ui.ConceptDialogs
 import de.creaflect.actiondraw.concept.ui.ConceptListScreen
@@ -48,6 +49,7 @@ enum class Screen(val room: Room?) {
     Sketch(Room.SKETCH),
     Lens(Room.LENS),
     Collage(Room.COLLAGE),
+    Colour(Room.COLOUR),
 }
 
 /** The main window's content: the palette, or the room on screen, with the bloom between them. */
@@ -87,7 +89,7 @@ fun App(
                             // Read when the palette shows, not on every frame: it looks at the disk.
                             val wells = remember(state.screen) {
                                 val collage = (rooms.collage.file ?: rooms.collage.recent().firstOrNull())?.let(Collages::nameOf)
-                                paletteWells(boardState.lastBoard(), sketchState.session != null, rooms.lens.picture?.name, collage)
+                                paletteWells(boardState.lastBoard(), sketchState.session != null, rooms.lens.picture?.name, collage, rooms.colour.palettes.size)
                             }
                             PaletteScreen(
                                 wells,
@@ -118,6 +120,7 @@ fun App(
                         Screen.Sketch -> SketchScreen(sketchState, thumbs, onHome = { state.home(Screen.Sketch) })
                         Screen.Lens -> LensRoomScreen(rooms.lens, onHome = { state.home(Screen.Lens) })
                         Screen.Collage -> CollageScreen(rooms.collage, onHome = { state.home(Screen.Collage) })
+                        Screen.Colour -> ColourRoomScreen(rooms.colour, onHome = { state.home(Screen.Colour) })
                     }
                 }
                 // The room's pigment, settled into a line along the top — not over a running pose.
@@ -140,12 +143,23 @@ fun App(
 
 /**
  * What each well of the palette says, from what exists: each room's next step. [lensPicture] is
- * what the Lens room is looking at, if anything; [collage] the collage open or kept last.
+ * what the Lens room is looking at, if anything; [collage] the collage open or kept last;
+ * [colourPalettes] how many palettes the Colour room holds.
  */
-internal fun paletteWells(lastBoard: Pair<String, java.io.File>?, sketchOpen: Boolean, lensPicture: String? = null, collage: String? = null): List<PaletteWell> =
+internal fun paletteWells(
+    lastBoard: Pair<String, java.io.File>?,
+    sketchOpen: Boolean,
+    lensPicture: String? = null,
+    collage: String? = null,
+    colourPalettes: Int = 1,
+): List<PaletteWell> =
     listOf(
         PaletteWell(Room.PRACTICE, "draw against the clock", "Timed poses and memory drawing.", "Set up a session"),
         PaletteWell(Room.LENS, "see it differently", "Any picture through notan, edge or the glass.", lensPicture?.let { "Look at $it" } ?: "Open a picture"),
+        PaletteWell(
+            Room.COLOUR, "choose colours", "Harmonies on the wheel, palettes side by side, contrast checked.",
+            if (colourPalettes > 1) "Go on with $colourPalettes palettes" else "Open the wheel",
+        ),
         PaletteWell(
             Room.SKETCH, "draw", "Seven tools, three papers, a real pen.",
             if (sketchOpen) "Continue the sketch" else "New sketch",
@@ -188,5 +202,6 @@ internal fun openRoom(room: Room, state: AppState, boards: BoardState, concepts:
         Room.SKETCH -> state.enter(Screen.Sketch, from = Screen.Palette)
         Room.LENS -> state.enter(Screen.Lens, from = Screen.Palette)
         Room.COLLAGE -> state.enter(Screen.Collage, from = Screen.Palette)
+        Room.COLOUR -> state.enter(Screen.Colour, from = Screen.Palette)
     }
 }

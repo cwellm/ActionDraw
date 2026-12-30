@@ -112,7 +112,20 @@ private class RingAction(val tag: String, val room: Room, val label: String, val
 
 private val RingRadius = 94.dp
 private val ButtonSize = 54.dp
-private val RingBox = 320.dp
+
+/** Room round the ring for a button's half and its label: the box is the ring and this on every side. */
+private val RingMargin = 66.dp
+
+/**
+ * How far out [count] buttons sit: [RingRadius] up to eight, and past eight as far out as stands
+ * neighbours [RingSpacing] apart. A ninth way out (the Colour room's) at the same radius laid each
+ * button over the end of its neighbour's label; as far apart as eight are, "Sketch over" still lost
+ * its last letter under the button beside it.
+ */
+private fun ringRadius(count: Int): Dp = if (count <= 8) RingRadius else RingSpacing / 2 / sin(PI / count).toFloat()
+
+/** Between neighbours on a ring of more than eight: a label ("Sketch over", 64 dp) clear of the next well. */
+private val RingSpacing = 84.dp
 
 @Composable
 private fun Ring(board: BoardState, close: () -> Unit, onConcepts: () -> Unit, onMore: () -> Unit) {
@@ -136,7 +149,7 @@ private fun Ring(board: BoardState, close: () -> Unit, onConcepts: () -> Unit, o
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     Box(
         Modifier
-            .size(RingBox)
+            .size((ringRadius(actions.size) + RingMargin) * 2)
             .testTag("ring-menu")
             .onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -152,8 +165,8 @@ private fun Ring(board: BoardState, close: () -> Unit, onConcepts: () -> Unit, o
     ) {
         actions.forEachIndexed { i, action ->
             val angle = -PI / 2 + 2 * PI * i / actions.size
-            val dx = RingRadius * cos(angle).toFloat()
-            val dy = RingRadius * sin(angle).toFloat()
+            val dx = ringRadius(actions.size) * cos(angle).toFloat()
+            val dy = ringRadius(actions.size) * sin(angle).toFloat()
             RingButton(
                 action.room, action.label, action.enabled,
                 modifier = Modifier

@@ -3,6 +3,7 @@ package de.creaflect.actiondraw
 import de.creaflect.actiondraw.board.Boards
 import de.creaflect.actiondraw.board.LinkPreviews
 import de.creaflect.actiondraw.collage.Collages
+import de.creaflect.actiondraw.colour.PaletteFiles
 import de.creaflect.actiondraw.concept.Concepts
 import de.creaflect.actiondraw.image.Attempts
 import de.creaflect.actiondraw.image.Pictures
@@ -40,6 +41,9 @@ interface Lib {
 
     /** The collages the Collage room keeps. */
     val collages: Collages
+
+    /** The palette files the Colour room saves. */
+    val palettes: PaletteFiles
 
     /** A link's preview picture, fetched when asked for — the lib's only way online. */
     val previews: LinkPreviews
